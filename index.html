@@ -1,0 +1,3646 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bilim Merkezi – Atölye Faaliyet Raporu Analiz &amp; Excel Paneli</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- CDN Libraries: JSZip, SheetJS (xlsx), Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Bahçelievler Resmi Okul Havuzu (çevrimdışı file:// yedek) -->
+  <script src="okullar.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              DEFAULT: '#1F3864',
+              dark: '#162849',
+              light: '#2F5496',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F6FA;
+      color: #1E293B;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .drop-active {
+      border-color: #2F5496 !important;
+      background-color: #EEF3FA !important;
+      transform: scale(1.01);
+    }
+    .tab-btn {
+      transition: all 0.18s ease;
+    }
+    .tab-btn.active {
+      background-color: #1F3864;
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(31, 56, 100, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="bg-[#1F3864] text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0 border border-white/20">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base lg:text-lg font-bold tracking-tight truncate">
+            Bilim Merkezi – Atölye Faaliyet Raporu Analiz &amp; Excel Paneli
+          </h1>
+          <div id="headerMeta" class="flex flex-wrap items-center gap-2 text-xs text-blue-200 mt-0.5 hidden">
+            <span class="inline-flex items-center gap-1.5 bg-white/15 px-2.5 py-0.5 rounded-full font-medium text-white max-w-xs">
+              <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+              </svg>
+              <span id="loadedFileName" class="truncate"></span>
+            </span>
+            <span id="workshopTitleBadge" class="hidden md:inline-block text-blue-100 font-medium"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header Action Buttons -->
+      <div id="headerActions" class="flex flex-wrap items-center gap-2 hidden">
+        <button id="btnCopyWordSummary" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+          </svg>
+          <span>Word Özeti Kopyala</span>
+        </button>
+        <button id="btnExportWord" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#2F5496] hover:bg-[#3B66B3] text-white border border-white/25 shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>Düzenlenmiş Word (.docx) İndir</span>
+        </button>
+        <button id="btnExportExcel" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Excel (.xlsx) Olarak İndir</span>
+        </button>
+        <button id="btnUploadNew" type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium bg-white/10 hover:bg-white/20 text-white border border-white/20 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Yeni Word Yükle</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden File Input -->
+  <input type="file" id="docxFileInput" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden" />
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ===== INITIAL UPLOAD SCREEN ===== -->
+    <section id="uploadSection" class="max-w-2xl mx-auto my-8 sm:my-16">
+      <div id="dropZone"
+        class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center shadow-sm hover:border-[#2F5496] hover:bg-slate-50/70 transition-all cursor-pointer">
+        <div class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-[#EEF3FA] text-[#2F5496] flex items-center justify-center">
+          <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-bold text-[#1F3864] mb-2">
+          Word (.docx) Faaliyet Raporunu Buraya Sürükleyin veya Seçin
+        </h2>
+        <p class="text-sm text-slate-500 mb-6 max-w-md mx-auto">
+          Bilim Bahçelievler aylık faaliyet raporunuzu yüklediğinizde tüm ilkokul, ortaokul, eğitmen, etkinlik ve günlük seans istatistikleri ile hata denetimi anında hazırlanır.
+        </p>
+        <button id="btnSelectFile" type="button"
+          class="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold bg-[#1F3864] hover:bg-[#2F5496] text-white shadow-sm transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+          </svg>
+          <span>Word (.docx) Dosyası Seç</span>
+        </button>
+
+        <div class="mt-8 pt-5 border-t border-slate-100 flex items-center justify-center gap-2 text-xs text-slate-500">
+          <svg class="w-4 h-4 text-[#1E7E4E] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>Tüm analiz tarayıcınızda yerel olarak yapılır; dosyanız hiçbir sunucuya yüklenmez.</span>
+        </div>
+      </div>
+
+      <!-- Parse Error Box -->
+      <div id="uploadErrorBox" class="hidden mt-4 bg-red-50 border border-red-200 text-red-700 rounded-xl p-4 text-sm flex items-start gap-3">
+        <span class="w-5 h-5 rounded-full bg-[#DC2626] text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5">!</span>
+        <div id="uploadErrorText"></div>
+      </div>
+    </section>
+
+    <!-- ===== DASHBOARD SECTION ===== -->
+    <section id="dashboardSection" class="hidden space-y-5">
+
+      <!-- SINGLE-LINE CLICKABLE AUDIT NOTIFICATION BANNER -->
+      <div id="auditBanner" class="hidden rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 cursor-pointer transition shadow-xs">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium min-w-0">
+          <span id="auditBannerIcon" class="w-5 h-5 rounded-full flex items-center justify-center font-extrabold text-xs shrink-0"></span>
+          <span id="auditBannerText" class="truncate"></span>
+        </div>
+        <span class="text-xs font-semibold underline underline-offset-2 shrink-0">Hata / Düzeltmeler sekmesine git &rarr;</span>
+      </div>
+
+      <!-- 4 CLEAN NAVIGATION TABS -->
+      <div class="flex flex-wrap items-center gap-1.5 bg-white p-1.5 rounded-xl border border-slate-200 shadow-sm w-fit max-w-full">
+        <button data-tab="dashboard" class="tab-btn active px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#1F3864] cursor-pointer">
+          Özet &amp; Dashboard
+        </button>
+        <button data-tab="sessions" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#1F3864] cursor-pointer">
+          Tüm Seanslar
+        </button>
+        <button data-tab="daily" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#1F3864] cursor-pointer">
+          Günlük Dağılım
+        </button>
+        <button data-tab="audit" class="tab-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#1F3864] cursor-pointer inline-flex items-center gap-2">
+          <span>Hata / Düzeltmeler</span>
+          <span id="auditTabBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+        </button>
+      </div>
+
+      <!-- ==================== TAB 1: ÖZET & DASHBOARD ==================== -->
+      <div id="tab-dashboard" class="tab-content space-y-6">
+        <!-- 5 KPI Cards -->
+        <div id="kpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+        <!-- 2 Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-[#1F3864] mb-4">Okul Türüne Göre Öğrenci Sayısı</h3>
+            <div class="relative h-64">
+              <canvas id="chartSchoolType"></canvas>
+            </div>
+          </div>
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-[#1F3864] mb-4">Okul Bazlı Toplam Öğrenci Sayısı</h3>
+            <div class="relative h-64">
+              <canvas id="chartSchools"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Summary Tables -->
+        <div class="grid grid-cols-1 gap-6">
+          <!-- Table 1: Okul Türüne Göre -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#1F3864] text-white font-semibold text-sm">
+              1. Okul Türüne Göre Seans ve Öğrenci Özeti
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead class="bg-[#EEF3FA] text-[#1F3864] text-xs uppercase font-bold">
+                  <tr>
+                    <th class="px-4 py-3 border-b border-slate-200">Okul Türü</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Farklı Okul</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Seans</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Öğrenci</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Ort. Öğrenci / Seans</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Pay (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="tblSchoolTypeBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Table 2: Okul Bazlı -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 bg-[#1F3864] text-white font-semibold text-sm">
+              2. Okul Bazlı Seans ve Öğrenci Dağılımı
+            </div>
+            <div class="overflow-x-auto custom-scroll">
+              <table class="w-full text-sm text-left border-collapse">
+                <thead class="bg-[#EEF3FA] text-[#1F3864] text-xs uppercase font-bold">
+                  <tr>
+                    <th class="px-4 py-3 border-b border-slate-200">Okul Adı</th>
+                    <th class="px-4 py-3 border-b border-slate-200">Okul Türü</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Seans</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Öğrenci</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Ort. Öğrenci / Seans</th>
+                    <th class="px-4 py-3 border-b border-slate-200 text-right">Pay (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="tblSchoolBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Table 3 & 4 -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 bg-[#1F3864] text-white font-semibold text-sm">
+                3. Eğitmen Bazlı Dağılım
+              </div>
+              <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-[#EEF3FA] text-[#1F3864] text-xs uppercase font-bold">
+                    <tr>
+                      <th class="px-3.5 py-3 border-b border-slate-200">Eğitmen Adı</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">İlkokul</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Ortaokul</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Top. Seans</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Öğrenci</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Pay %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblInstructorBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 bg-[#1F3864] text-white font-semibold text-sm">
+                4. Etkinlik Bazlı Dağılım
+              </div>
+              <div class="overflow-x-auto custom-scroll">
+                <table class="w-full text-sm text-left border-collapse">
+                  <thead class="bg-[#EEF3FA] text-[#1F3864] text-xs uppercase font-bold">
+                    <tr>
+                      <th class="px-3.5 py-3 border-b border-slate-200">Etkinlik Adı</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">İlkokul</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Ortaokul</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Top. Seans</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Öğrenci</th>
+                      <th class="px-3 py-3 border-b border-slate-200 text-right">Pay %</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblActivityBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 2: TÜM SEANSLAR ==================== -->
+      <div id="tab-sessions" class="tab-content hidden space-y-4">
+        <!-- Search & Filter Bar -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 flex flex-wrap items-center gap-3">
+          <div class="relative flex-1 min-w-[200px]">
+            <input id="filterSearch" type="text" placeholder="Okul, eğitmen, etkinlik veya öğretmen ara..."
+              class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+          <select id="filterType" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#2F5496]">
+            <option value="">Tüm Okul Türleri</option>
+          </select>
+          <select id="filterInstructor" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#2F5496]">
+            <option value="">Tüm Eğitmenler</option>
+          </select>
+          <select id="filterActivity" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#2F5496]">
+            <option value="">Tüm Etkinlikler</option>
+          </select>
+          <button id="btnAddSession" type="button"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-[#2F5496] hover:bg-[#1F3864] text-white transition cursor-pointer ml-auto">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Yeni Seans Ekle</span>
+          </button>
+        </div>
+
+        <!-- Inline Editable Sessions Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-xs sm:text-sm text-left border-collapse whitespace-nowrap">
+              <thead class="bg-[#1F3864] text-white text-xs uppercase font-semibold">
+                <tr>
+                  <th class="px-3 py-3 text-center">No</th>
+                  <th class="px-3 py-3">Tarih</th>
+                  <th class="px-3 py-3">Gün</th>
+                  <th class="px-3 py-3 text-center">Seans</th>
+                  <th class="px-3 py-3">Eğitmen Adı</th>
+                  <th class="px-3 py-3">Etkinlik Adı</th>
+                  <th class="px-3 py-3">Okul Türü</th>
+                  <th class="px-3 py-3">Okul Adı</th>
+                  <th class="px-3 py-3 text-right">Öğrenci Sayısı</th>
+                  <th class="px-3 py-3 text-center">Yaş</th>
+                  <th class="px-3 py-3">Sorumlu Öğretmen</th>
+                  <th class="px-3 py-3">İletişim</th>
+                  <th class="px-3 py-3 text-center">Sil</th>
+                </tr>
+              </thead>
+              <tbody id="tblSessionsBody" class="divide-y divide-slate-100"></tbody>
+              <tfoot id="tblSessionsFoot" class="bg-[#EEF3FA] font-bold text-[#1F3864] border-t-2 border-[#1F3864]"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 3: GÜNLÜK DAĞILIM ==================== -->
+      <div id="tab-daily" class="tab-content hidden">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-[#1F3864] text-white font-semibold text-sm">
+            Günlük Seans ve Öğrenci Dağılımı
+          </div>
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-sm text-left border-collapse">
+              <thead class="bg-[#EEF3FA] text-[#1F3864] text-xs uppercase font-bold">
+                <tr>
+                  <th class="px-4 py-3 border-b border-slate-200">Tarih</th>
+                  <th class="px-4 py-3 border-b border-slate-200">Gün</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">İlkokul Seans</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">İlkokul Öğrenci</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">Ortaokul Seans</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">Ortaokul Öğrenci</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">Toplam Seans</th>
+                  <th class="px-4 py-3 border-b border-slate-200 text-right">Toplam Öğrenci</th>
+                </tr>
+              </thead>
+              <tbody id="tblDailyBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 4: HATA / DÜZELTMELER ==================== -->
+      <div id="tab-audit" class="tab-content hidden space-y-5">
+        <div id="auditCleanState" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-8 text-center">
+          <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-[#1E7E4E] text-white flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-emerald-900">Hiçbir Hata veya Düzeltme Bulunmadı</h3>
+          <p class="text-sm text-emerald-700 mt-1">Yüklenen Word raporundaki tüm seans kayıtları temiz ve tutarlı görünüyor.</p>
+        </div>
+
+        <!-- Section A: Hatalar & Kontrol Gerekenler -->
+        <div id="auditSectionErrors" class="hidden bg-white rounded-xl border border-red-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-red-50 border-b border-red-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#DC2626] text-white font-extrabold text-sm flex items-center justify-center shadow-xs">!</span>
+              <h3 class="font-bold text-sm text-red-900">Hatalar &amp; Kontrol Gerekenler</h3>
+            </div>
+            <span id="auditErrorsCount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#DC2626] text-white"></span>
+          </div>
+          <div id="auditErrorsList" class="divide-y divide-red-100"></div>
+        </div>
+
+        <!-- Section B: Olası Yazım Hataları (Ayrı Alındı) -->
+        <div id="auditSectionTypos" class="hidden bg-white rounded-xl border border-amber-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-amber-50 border-b border-amber-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#D97706] text-white font-bold text-xs flex items-center justify-center">≈</span>
+              <h3 class="font-bold text-sm text-amber-900">Yazım Farkı Olan Adlar (Analizde Tek Kayıt Sayıldı)</h3>
+            </div>
+            <span id="auditTyposCount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#D97706] text-white"></span>
+          </div>
+          <div id="auditTyposList" class="divide-y divide-amber-100"></div>
+        </div>
+
+        <!-- Section C0: Onaylanan Düzeltmeler (Word'e İşlenecek) -->
+        <div id="auditSectionApplied" class="hidden bg-white rounded-xl border border-emerald-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#1E7E4E] text-white font-bold text-xs flex items-center justify-center">✓</span>
+              <h3 class="font-bold text-sm text-emerald-900">Onaylanan Düzeltmeler (Düzenlenmiş Word'e İşlenecek)</h3>
+            </div>
+            <span id="auditAppliedCount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#1E7E4E] text-white"></span>
+          </div>
+          <div id="auditAppliedList" class="divide-y divide-emerald-100"></div>
+        </div>
+
+        <!-- Section C: Otomatik Düzeltilenler -->
+        <div id="auditSectionAutoFix" class="hidden bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3.5 bg-[#EEF3FA] border-b border-blue-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 h-6 rounded-full bg-[#2F5496] text-white font-bold text-xs flex items-center justify-center">✓</span>
+              <h3 class="font-bold text-sm text-[#1F3864]">Otomatik Düzeltilenler</h3>
+            </div>
+            <span id="auditAutoFixCount" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#2F5496] text-white"></span>
+          </div>
+          <div id="auditAutoFixList" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- ==================== NEW SESSION MODAL ==================== -->
+  <div id="sessionModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#1F3864] text-white flex items-center justify-between">
+        <h3 class="font-bold text-base">Yeni Seans Kaydı Ekle</h3>
+        <button id="closeSessionModal" type="button" class="text-white/80 hover:text-white cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="newSessionForm" class="p-5 space-y-3.5 text-sm">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tarih (GG.AA.YYYY) *</label>
+            <input id="nsDate" type="text" required placeholder="26.12.2026"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Seans No</label>
+            <input id="nsSeans" type="text" value="1"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Okul Türü *</label>
+            <select id="nsType" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-[#2F5496] focus:outline-none">
+              <option value="İlkokul">İlkokul</option>
+              <option value="Ortaokul">Ortaokul</option>
+              <option value="Okul Öncesi">Okul Öncesi</option>
+              <option value="Lise">Lise</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Öğrenci Sayısı *</label>
+            <input id="nsStudents" type="number" min="0" required value="12"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Okul Adı *</label>
+          <input id="nsSchool" type="text" required placeholder="Örn: Bahçelievler İlkokulu"
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Eğitmen Adı</label>
+            <input id="nsInstructor" type="text" placeholder="Ad Soyad"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Etkinlik Adı</label>
+            <input id="nsActivity" type="text" placeholder="Etkinlik adı"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Yaş Düzeyi</label>
+            <input id="nsAge" type="text" placeholder="8-10"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Sorumlu Öğretmen</label>
+            <input id="nsTeacher" type="text" placeholder="Ad Soyad"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">İletişim</label>
+            <input id="nsPhone" type="text" placeholder="05XX..."
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />
+          </div>
+        </div>
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="cancelSessionModal" type="button"
+            class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">İptal</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-lg text-sm font-semibold bg-[#1F3864] hover:bg-[#2F5496] text-white cursor-pointer">Kaydet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM FIX MODAL ==================== -->
+  <div id="confirmFixModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-xl w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#1F3864] text-white flex items-center justify-between gap-3">
+        <h3 id="confirmFixTitle" class="font-bold text-base truncate">Düzeltme Onayı</h3>
+        <button id="closeConfirmFixModal" type="button" class="text-white/80 hover:text-white cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div id="confirmFixScope" class="text-xs font-semibold text-slate-500 uppercase tracking-wide"></div>
+
+        <!-- Diff comparison card -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">Mevcut (Word'deki)</div>
+            <div id="confirmFixOld" class="text-sm font-medium text-slate-800 break-words"></div>
+          </div>
+          <div class="flex items-center gap-2 text-slate-400">
+            <div class="h-px bg-slate-200 flex-1"></div>
+            <span class="text-xs font-bold text-[#1F3864]">↓ Düzeltilecek Hali</span>
+            <div class="h-px bg-slate-200 flex-1"></div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wide text-emerald-700 mb-1">Yeni Değer</div>
+            <div id="confirmFixNew" class="text-sm font-semibold text-slate-900 break-words"></div>
+          </div>
+        </div>
+
+        <!-- Evidence box -->
+        <div id="confirmFixReason" class="rounded-xl border border-blue-200 bg-[#EEF3FA] px-4 py-3 text-xs sm:text-sm text-[#1F3864] leading-relaxed"></div>
+
+        <!-- Optional choices / custom input -->
+        <div id="confirmFixOptions" class="hidden space-y-2.5"></div>
+
+        <p class="text-xs text-slate-500">
+          Onayladığınızda hem analiz tabloları güncellenir hem de <strong>Düzenlenmiş Word (.docx) İndir</strong> çıktısında ilgili hücreler düzeltilir. İstediğiniz zaman <strong>Geri Al</strong> ile geri döndürebilirsiniz.
+        </p>
+
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="cancelConfirmFixModal" type="button"
+            class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+          <button id="btnConfirmFixOk" type="button"
+            class="px-5 py-2 rounded-lg text-sm font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white cursor-pointer shadow-sm">Evet, Düzelt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPORT CORRECTED WORD MODAL ==================== -->
+  <div id="exportWordModal" class="fixed inset-0 bg-slate-900/50 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-4 bg-[#1F3864] text-white flex items-center justify-between gap-3">
+        <h3 class="font-bold text-base">Düzenlenmiş Word (.docx) İndir</h3>
+        <button id="closeExportWordModal" type="button" class="text-white/80 hover:text-white cursor-pointer shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm">
+        <div id="exportWordSummaryText" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-sm text-slate-700 leading-relaxed space-y-1.5"></div>
+
+        <label class="flex items-start gap-3 p-3.5 rounded-xl border border-blue-200 bg-[#EEF3FA]/70 cursor-pointer hover:bg-[#EEF3FA] transition">
+          <input id="chkFillWordSummary" type="checkbox" checked
+            class="mt-0.5 w-4 h-4 rounded border-slate-300 text-[#1F3864] focus:ring-[#2F5496] cursor-pointer" />
+          <div>
+            <div class="font-semibold text-[#1F3864] text-sm">Üstteki "AYLIK ÖZET BİLGİLER" tablosunu da otomatik doldur</div>
+            <div class="text-xs text-slate-600 mt-0.5">Toplam seans, etkinlik isimleri, ilkokul/ortaokul/okul öncesi/lise/bireysel sayıları ve eğitmenler hesaplanarak üst tabloya yazılır.</div>
+          </div>
+        </label>
+
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button id="cancelExportWordModal" type="button"
+            class="px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">Vazgeç</button>
+          <button id="btnConfirmExportWord" type="button"
+            class="px-5 py-2 rounded-lg text-sm font-semibold bg-[#2F5496] hover:bg-[#1F3864] text-white cursor-pointer shadow-sm">Düzenlenmiş Word'ü İndir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const TR_DAYS = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    const STANDARD_LEVELS = ['İlkokul', 'Ortaokul', 'Okul Öncesi', 'Lise'];
+
+    const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+    const TR_MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+
+    const state = {
+      fileName: '',
+      workshopTitle: 'GİRİŞİMCİLİK ATÖLYESİ',
+      originalDocxBytes: null,
+      deletedDocxLocs: [],
+      sessions: [],
+      individuals: [],
+      importAutoFixes: [],
+      // Bahçelievler resmi okul havuzu (okullar.js / okullar.json)
+      schoolPool: [],
+      poolByLower: new Map(),
+      poolSuggestions: [],
+      poolDismissed: new Set(),
+      dateDismissed: new Set(),
+      appliedFixes: [],
+      reportPeriod: null,
+      pendingFix: null,
+      // Kullanıcının [Ayır] ile birleştirmeden çıkardığı yazımlar (alan -> Set(trLower anahtarı))
+      nameSplits: { okulAdi: new Set(), egitmen: new Set(), etkinlik: new Set() },
+      merges: [],
+      splitsActive: [],
+      audit: { errors: [], merges: [], splits: [], poolSuggestions: [], appliedFixes: [], autoFixes: [] },
+      activeTab: 'dashboard',
+      charts: { schoolType: null, schools: null },
+    };
+
+    function loadSchoolPool(list) {
+      if (!Array.isArray(list)) return;
+      const pool = [];
+      const byLower = new Map();
+      for (const item of list) {
+        const ad = cleanSpaces(item && item.ad);
+        if (!ad) continue;
+        const lower = trLower(ad);
+        if (byLower.has(lower)) continue;
+        const entry = {
+          ad,
+          tur: item.tur || '',
+          statu: item.statu || '',
+          lower,
+          info: analyzeName(ad, true),
+        };
+        pool.push(entry);
+        byLower.set(lower, entry);
+      }
+      state.schoolPool = pool;
+      state.poolByLower = byLower;
+    }
+
+    function computeReportPeriod(dateObjs) {
+      const valid = (dateObjs || []).filter((d) => d instanceof Date && !isNaN(d));
+      const total = valid.length;
+      if (total < 3) {
+        return { majorityYear: null, majorityYearCount: 0, majorityMonth: null, majorityMonthCount: 0, validDateCount: total };
+      }
+      const yearCounts = new Map();
+      const ymCounts = new Map();
+      for (const dt of valid) {
+        const y = dt.getFullYear();
+        const mo = dt.getMonth() + 1;
+        yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+        const ymKey = `${y}-${mo}`;
+        ymCounts.set(ymKey, (ymCounts.get(ymKey) || 0) + 1);
+      }
+      const topYearEntry = Array.from(yearCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+      const topYmEntry = Array.from(ymCounts.entries()).sort((a, b) => b[1] - a[1])[0];
+      const majorityYear = topYearEntry[1] / total >= 0.6 ? topYearEntry[0] : null;
+      let majorityMonth = null;
+      let majorityMonthCount = 0;
+      if (topYmEntry && topYmEntry[1] / total >= 0.6) {
+        const [yy, mm] = topYmEntry[0].split('-').map(Number);
+        if (!majorityYear || yy === majorityYear) {
+          majorityMonth = mm;
+          majorityMonthCount = topYmEntry[1];
+        }
+      }
+      return {
+        majorityYear,
+        majorityYearCount: topYearEntry[1],
+        majorityMonth,
+        majorityMonthCount,
+        validDateCount: total,
+      };
+    }
+
+    function makeValidDate(d, mo, y) {
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      return {
+        dateObj: dt,
+        formatted: `${String(d).padStart(2, '0')}.${String(mo).padStart(2, '0')}.${y}`,
+        dayName: TR_DAYS[dt.getDay()],
+      };
+    }
+
+    function evaluateSuspiciousDate(s, period) {
+      if (!s.dateValid || !period || !period.majorityYear) return null;
+      const y = s.dateObj.getFullYear();
+      const mo = s.dateObj.getMonth() + 1;
+      const d = s.dateObj.getDate();
+      const yearWrong = y !== period.majorityYear;
+      const monthWrong = Boolean(period.majorityMonth) && mo !== period.majorityMonth;
+      if (!yearWrong && !monthWrong) return null;
+
+      const candidates = [];
+      if (yearWrong) {
+        const c = makeValidDate(d, mo, period.majorityYear);
+        if (c) candidates.push({ ...c, reason: 'year' });
+      }
+      if (monthWrong) {
+        const c = makeValidDate(d, period.majorityMonth, y);
+        if (c) candidates.push({ ...c, reason: 'month' });
+      }
+      if (yearWrong && monthWrong) {
+        const c = makeValidDate(d, period.majorityMonth, period.majorityYear);
+        if (c) candidates.push({ ...c, reason: 'year_month' });
+      }
+
+      const periodLabel = period.majorityMonth
+        ? `${TR_MONTHS[period.majorityMonth - 1]} ${period.majorityYear}`
+        : `${period.majorityYear}`;
+      const periodCount = period.majorityMonth ? period.majorityMonthCount : period.majorityYearCount;
+      const issueLabel = yearWrong && monthWrong ? 'yılı ve ayı' : yearWrong ? 'yılı' : 'ayı';
+
+      const gunKey = stripForMatch(s.gun);
+      const matched = gunKey ? candidates.find((c) => stripForMatch(c.dayName) === gunKey) : null;
+      if (matched) {
+        return {
+          suggestedDate: matched.formatted,
+          suggestedDay: matched.dayName,
+          yearWrong,
+          monthWrong,
+          evidence: `Rapordaki ${periodCount}/${period.validDateCount} geçerli kayıt ${periodLabel} döneminden ve ${matched.formatted} takvimde gerçekten ${matched.dayName} gününe denk geliyor.`,
+        };
+      }
+      return {
+        suggestedDate: null,
+        suggestedDay: '',
+        yearWrong,
+        monthWrong,
+        evidence: `Rapordaki ${periodCount}/${period.validDateCount} geçerli kayıt ${periodLabel} döneminden; bu tarihin ${issueLabel} rapor dönemiyle uyuşmuyor${s.gun ? ` ve "${s.gun}" günü aday tarihlerle eşleşmiyor` : ''}.`,
+      };
+    }
+
+    function renderInlineDiff(oldStr, newStr) {
+      const a = String(oldStr ?? '');
+      const b = String(newStr ?? '');
+      let prefix = 0;
+      while (prefix < a.length && prefix < b.length && a[prefix] === b[prefix]) prefix++;
+      let suffix = 0;
+      while (
+        suffix < a.length - prefix &&
+        suffix < b.length - prefix &&
+        a[a.length - 1 - suffix] === b[b.length - 1 - suffix]
+      ) {
+        suffix++;
+      }
+      const aPre = a.slice(0, prefix);
+      const aMid = a.slice(prefix, a.length - suffix);
+      const aSuf = a.slice(a.length - suffix);
+      const bPre = b.slice(0, prefix);
+      const bMid = b.slice(prefix, b.length - suffix);
+      const bSuf = b.slice(b.length - suffix);
+
+      return {
+        oldHtml: `${escapeHtml(aPre)}${aMid ? `<span class="bg-red-100 text-red-800 line-through px-0.5 rounded font-bold">${escapeHtml(aMid)}</span>` : ''}${escapeHtml(aSuf)}`,
+        newHtml: `${escapeHtml(bPre)}${bMid ? `<span class="bg-emerald-100 text-emerald-800 px-0.5 rounded font-extrabold">${escapeHtml(bMid)}</span>` : ''}${escapeHtml(bSuf)}`,
+      };
+    }
+
+    /* =========================================================================
+       1. NORMALIZATION & MATCHING HELPERS
+    ========================================================================= */
+
+    function cleanSpaces(str) {
+      return String(str || '').replace(/\s+/g, ' ').trim();
+    }
+
+    function trLower(str) {
+      return cleanSpaces(str).toLocaleLowerCase('tr-TR');
+    }
+
+    /** Türkçe karakterleri sadeleştirir, küçük harfe çevirir (noktalama korunur). */
+    function foldTr(str) {
+      if (!str) return '';
+      return str
+        .toString()
+        .replace(/İ/g, 'i')
+        .replace(/I/g, 'i')
+        .toLocaleLowerCase('tr-TR')
+        .replace(/ı/g, 'i')
+        .replace(/ş/g, 's')
+        .replace(/ğ/g, 'g')
+        .replace(/ü/g, 'u')
+        .replace(/ö/g, 'o')
+        .replace(/ç/g, 'c')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function stripForMatch(str) {
+      return foldTr(str).replace(/[^a-z0-9]/g, '');
+    }
+
+    function tokenizeName(str) {
+      return foldTr(str).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    }
+
+    function maxKey(map) {
+      let best = '';
+      let bestCount = -1;
+      for (const [k, c] of map.entries()) {
+        if (c > bestCount) {
+          best = k;
+          bestCount = c;
+        }
+      }
+      return best;
+    }
+
+    function newId() {
+      return 's_' + Math.random().toString(36).slice(2, 10);
+    }
+
+    /* ---------- AKILLI AD EŞLEŞTİRME (Vali/Veli Recep gibi yazım farkları) ---------- */
+
+    // Okul adının sonundaki kademe ifadeleri (karşılaştırmadan önce ayrılır)
+    const LEVEL_FORMS = [
+      ['ilkveorta', ['ilkveortaokulu', 'ilkveortaokul', 'ilkortaokulu', 'ilkortaokul']],
+      ['ilkokul', ['ilkokulu', 'ilkokul', 'ilkogretimokulu', 'ilkogretimokul', 'ilkogretim', 'ioo', 'io']],
+      ['ortaokul', ['ortaokulu', 'ortaokul', 'oo']],
+      ['anaokul', ['anaokulu', 'anaokul', 'anasinifi', 'kres', 'kresi']],
+      ['lise', ['lisesi', 'lise']],
+    ];
+    const TYPE_TO_LEVEL = { 'İlkokul': 'ilkokul', 'Ortaokul': 'ortaokul', 'Okul Öncesi': 'anaokul', 'Lise': 'lise' };
+
+    function matchLevelForm(joined, fuzzy) {
+      for (const [lvl, forms] of LEVEL_FORMS) {
+        for (const f of forms) {
+          if (!fuzzy && joined === f) return lvl;
+          if (fuzzy && f.length >= 7 && levenshtein(joined, f) <= (f.length >= 9 ? 2 : 1)) return lvl;
+        }
+      }
+      return null;
+    }
+
+    /** Adı kelimelere ayırır; okul adlarında sondaki kademe ifadesini (İlkokulu, Orta Okulu, İ.O. ...) ayırır. */
+    function analyzeName(text, isSchool) {
+      let tokens = tokenizeName(text);
+      let level = '';
+      if (isSchool && tokens.length) {
+        outer: for (const fuzzy of [false, true]) {
+          for (let k = Math.min(4, tokens.length); k >= 1; k--) {
+            if (fuzzy && k > 1) continue;
+            const lvl = matchLevelForm(tokens.slice(-k).join(''), fuzzy);
+            if (lvl) {
+              level = lvl;
+              tokens = tokens.slice(0, -k);
+              break outer;
+            }
+          }
+        }
+      }
+      return { core: tokens, joined: tokens.join(''), level };
+    }
+
+    /** Kelime başına izin verilen harf farkı: kısa kelimelerde 0, normal kelimelerde 1, uzunlarda 2. */
+    function wordTolerance(a, b) {
+      if (/\d/.test(a) || /\d/.test(b)) return 0;
+      const len = Math.min(a.length, b.length);
+      if (len <= 3) return 0;
+      if (len <= 8) return 1;
+      return 2;
+    }
+
+    /**
+     * İki yazım aynı kayıt mı?
+     *  - Vali/Veli Recep, Recap/Recep  -> aynı (her kelimede en fazla 1 harf)
+     *  - Fatih/Fatma, Ahmet/Mehmet     -> farklı (bir kelimede 2 harf)
+     *  - X İlkokulu / X Ortaokulu      -> farklı (kademe farklı)
+     */
+    function namesSimilar(A, B) {
+      if (A.level !== B.level) return false;
+      if (!A.joined && !B.joined) return true;
+      if (!A.joined || !B.joined) return false;
+      if (A.joined === B.joined) return true;
+      if (A.core.length === B.core.length) {
+        for (let i = 0; i < A.core.length; i++) {
+          const a = A.core[i];
+          const b = B.core[i];
+          if (a === b) continue;
+          if (levenshtein(a, b) > wordTolerance(a, b)) return false;
+        }
+        return true;
+      }
+      // Kelime sayısı farklıysa (bitışık/ayrı yazım + tek harf hatası)
+      const minLen = Math.min(A.joined.length, B.joined.length);
+      return minLen >= 8 && levenshtein(A.joined, B.joined) <= 1;
+    }
+
+    const NAME_FIELDS = [
+      { field: 'okulAdi', input: 'okulAdiInput', label: 'Okul Adı', school: true },
+      { field: 'egitmen', input: 'egitmenInput', label: 'Eğitmen Adı', school: false },
+      { field: 'etkinlik', input: 'etkinlikInput', label: 'Etkinlik Adı', school: false },
+    ];
+
+    /**
+     * Girilen yazımları (…Input) gruplayıp her gruptaki en sık yazımı analizde kullanılacak
+     * ad olarak atar (okulAdi / egitmen / etkinlik). Her yeniden çizimde çalışır.
+     */
+    function applyNameMerging() {
+      const merges = [];
+      const splitsActive = [];
+      const poolSuggestions = [];
+
+      for (const cfg of NAME_FIELDS) {
+        const splitSet = state.nameSplits[cfg.field];
+        const variants = new Map();
+        state.sessions.forEach((s, idx) => {
+          const raw = cleanSpaces(s[cfg.input]);
+          if (!raw) return;
+          const key = trLower(raw);
+          if (!variants.has(key)) {
+            variants.set(key, { key, displays: new Map(), count: 0, firstIdx: idx, rows: [], sessionIds: [], types: new Map() });
+          }
+          const v = variants.get(key);
+          v.displays.set(raw, (v.displays.get(raw) || 0) + 1);
+          v.count += 1;
+          v.rows.push(idx + 1);
+          v.sessionIds.push(s.id);
+          v.types.set(s.okulTuru, (v.types.get(s.okulTuru) || 0) + 1);
+        });
+
+        const list = Array.from(variants.values());
+        list.forEach((v) => {
+          v.display = maxKey(v.displays);
+          v.info = analyzeName(v.display, cfg.school);
+          if (cfg.school && !v.info.level) v.info.level = TYPE_TO_LEVEL[maxKey(v.types)] || '';
+          v.inPool = cfg.school && state.poolByLower.has(v.key);
+          if (v.inPool) v.display = state.poolByLower.get(v.key).ad;
+        });
+
+        const parent = list.map((_, i) => i);
+        const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
+        for (let i = 0; i < list.length; i++) {
+          if (splitSet.has(list[i].key)) continue;
+          for (let j = i + 1; j < list.length; j++) {
+            if (splitSet.has(list[j].key)) continue;
+            if (namesSimilar(list[i].info, list[j].info)) parent[find(i)] = find(j);
+          }
+        }
+
+        const clusters = new Map();
+        list.forEach((v, i) => {
+          const r = find(i);
+          if (!clusters.has(r)) clusters.set(r, []);
+          clusters.get(r).push(v);
+        });
+
+        const keyToCanon = new Map();
+        for (const members of clusters.values()) {
+          // Okul havuzunda resmi eşleşme varsa önce onu, yoksa en sık yazılanı seç
+          members.sort((a, b) => (b.inPool ? 1 : 0) - (a.inPool ? 1 : 0) || b.count - a.count || a.firstIdx - b.firstIdx);
+          const canon = members[0];
+          const allVariants = members.map((m) => ({
+            key: m.key,
+            display: m.display,
+            count: m.count,
+            inPool: m.inPool,
+            sessionIds: m.sessionIds,
+          }));
+
+          members.forEach((v) => {
+            keyToCanon.set(v.key, canon.display);
+            if (v !== canon) {
+              merges.push({
+                field: cfg.field,
+                inputField: cfg.input,
+                label: cfg.label,
+                key: v.key,
+                canonKey: canon.key,
+                from: v.display,
+                to: canon.display,
+                count: v.count,
+                toCount: canon.count,
+                poolBacked: canon.inPool,
+                rows: v.rows,
+                sessionIds: v.sessionIds,
+                allVariants,
+              });
+            }
+          });
+
+          // Bahçelievler okul havuzunda TEK ve NET eşleşme varsa öneri üret (tek sefer geçen yazım hatalarını yakalar)
+          if (
+            cfg.school &&
+            !canon.inPool &&
+            state.schoolPool.length > 0 &&
+            !state.poolDismissed.has(canon.key) &&
+            !splitSet.has(canon.key) &&
+            (canon.info.core.length >= 2 || canon.info.joined.length >= 6)
+          ) {
+            const matches = state.schoolPool.filter((p) => namesSimilar(canon.info, p.info));
+            if (matches.length === 1) {
+              const p = matches[0];
+              if (trLower(p.ad) !== canon.key) {
+                const allRows = members.flatMap((m) => m.rows).sort((a, b) => a - b);
+                const allSessionIds = members.flatMap((m) => m.sessionIds);
+                poolSuggestions.push({
+                  field: 'okulAdi',
+                  inputField: 'okulAdiInput',
+                  label: 'Okul Adı',
+                  key: canon.key,
+                  keys: members.map((m) => m.key),
+                  current: canon.display,
+                  suggested: p.ad,
+                  statu: p.statu,
+                  tur: p.tur,
+                  count: allSessionIds.length,
+                  rows: allRows,
+                  sessionIds: allSessionIds,
+                });
+              }
+            }
+          }
+        }
+
+        state.sessions.forEach((s) => {
+          const raw = cleanSpaces(s[cfg.input]);
+          s[cfg.field] = raw ? keyToCanon.get(trLower(raw)) : '';
+        });
+
+        for (const key of splitSet) {
+          if (variants.has(key)) {
+            const v = variants.get(key);
+            splitsActive.push({ field: cfg.field, label: cfg.label, key, text: v.display, count: v.count });
+          }
+        }
+      }
+
+      state.merges = merges;
+      state.splitsActive = splitsActive;
+      state.poolSuggestions = poolSuggestions;
+    }
+
+    function classifyLevelText(text) {
+      const clean = stripForMatch(text);
+      if (!clean) return null;
+      if (
+        clean.includes('okuloncesi') ||
+        clean.includes('anaokul') ||
+        clean.includes('anasinif') ||
+        clean.includes('kres')
+      ) {
+        return 'Okul Öncesi';
+      }
+      if (clean.includes('ortaokul')) return 'Ortaokul';
+      if (clean.includes('ilkokul') || clean.includes('ilkogretim')) return 'İlkokul';
+      if (clean.includes('lise')) return 'Lise';
+      return null;
+    }
+
+    /**
+     * Okul Türü ve Düzeyi alanını normalize eder.
+     * Öncelik her zaman rawType (girilen düzey) alanındadır.
+     * Yalnızca rawType boş veya sınıflandırılamıyorsa okul adından çıkarım yapılır.
+     */
+    function normalizeSchoolType(rawType, schoolName = '') {
+      const rawClean = cleanSpaces(rawType);
+      const fromType = classifyLevelText(rawClean);
+      if (fromType) {
+        return {
+          value: fromType,
+          inferred: false,
+          normalizedFrom: rawClean && rawClean !== fromType ? rawClean : null,
+        };
+      }
+      if (rawClean) {
+        return { value: rawClean, inferred: false, normalizedFrom: null };
+      }
+      const fromName = detectSingleLevelFromSchoolName(schoolName);
+      if (fromName) {
+        return { value: fromName, inferred: true, normalizedFrom: null };
+      }
+      return { value: 'Belirtilmemiş', inferred: false, normalizedFrom: null };
+    }
+
+    /**
+     * Okul adından TEK ve NET bir kademe çıkarır.
+     * "İlk ve Ortaokulu", "İlk-Ortaokulu" gibi birleşik isimlerde veya
+     * kademe içermeyen ("X Koleji") isimlerde null döner (yanlış alarm üretmez).
+     */
+    function detectSingleLevelFromSchoolName(schoolName) {
+      const clean = stripForMatch(schoolName);
+      if (!clean) return null;
+
+      // Birleşik ilkokul-ortaokul kalıpları
+      if (
+        clean.includes('ilkveortaokul') ||
+        clean.includes('ilkortaokul') ||
+        (clean.includes('ilkokul') && clean.includes('ortaokul'))
+      ) {
+        return null;
+      }
+
+      const found = new Set();
+      if (
+        clean.includes('okuloncesi') ||
+        clean.includes('anaokul') ||
+        clean.includes('anasinif') ||
+        clean.includes('kres')
+      ) {
+        found.add('Okul Öncesi');
+      }
+      if (clean.includes('ortaokul')) {
+        found.add('Ortaokul');
+      }
+      if (clean.includes('ilkokul') || clean.includes('ilkogretim')) {
+        found.add('İlkokul');
+      }
+      if (clean.includes('lise')) {
+        found.add('Lise');
+      }
+
+      if (found.size !== 1) return null;
+      return Array.from(found)[0];
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toLocaleString('tr-TR');
+    }
+
+    function fmtDec(n) {
+      return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    }
+
+    function parseTurkishDate(raw) {
+      const s = cleanSpaces(raw);
+      if (!s) return { valid: false, dateObj: null, formatted: '', raw: '' };
+      const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})$/);
+      if (!m) return { valid: false, dateObj: null, formatted: s, raw: s };
+      const d = parseInt(m[1], 10);
+      const mo = parseInt(m[2], 10);
+      let y = parseInt(m[3], 10);
+      if (m[3].length === 2 && y < 100) y += 2000;
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) {
+        return { valid: false, dateObj: null, formatted: s, raw: s };
+      }
+      const formatted = `${String(d).padStart(2, '0')}.${String(mo).padStart(2, '0')}.${y}`;
+      return { valid: true, dateObj: dt, formatted, raw: s };
+    }
+
+    function parseStrictStudentCount(raw) {
+      const trimmed = String(raw ?? '').trim();
+      if (!trimmed) return { valid: false, value: null, raw: '' };
+      // Sadece tam sayı kabul et; harf, iç boşluk ("1 2", "1a2") veya sembol varsa geçersiz
+      if (!/^\d+$/.test(trimmed)) {
+        return { valid: false, value: null, raw: trimmed };
+      }
+      const num = parseInt(trimmed, 10);
+      if (isNaN(num) || num < 0) return { valid: false, value: null, raw: trimmed };
+      return { valid: true, value: num, raw: trimmed };
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length;
+      const n = b.length;
+      if (Math.abs(m - n) > 2) return 3;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-[#1E7E4E] text-white',
+        info: 'bg-[#1F3864] text-white',
+        error: 'bg-[#DC2626] text-white',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 250);
+      }, 2800);
+    }
+
+    /* =========================================================================
+       2. DOCX PARSING (JSZip + DOMParser)
+    ========================================================================= */
+
+    function getCellText(tc) {
+      const paragraphs = Array.from(tc.getElementsByTagNameNS('*', 'p'));
+      if (paragraphs.length === 0) return cleanSpaces(tc.textContent || '');
+      const parts = paragraphs
+        .map((p) => {
+          const texts = Array.from(p.getElementsByTagNameNS('*', 't')).map((t) => t.textContent || '');
+          return texts.join('');
+        })
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return cleanSpaces(parts.join(' '));
+    }
+
+    async function parseDocxFile(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const origBytes = arrayBuffer.slice(0);
+      const zip = await JSZip.loadAsync(arrayBuffer);
+      const docXmlFile = zip.file('word/document.xml');
+      if (!docXmlFile) {
+        throw new Error('Geçerli bir Word (.docx) belgesi bulunamadı (word/document.xml eksik).');
+      }
+
+      const xmlText = await docXmlFile.async('string');
+      const parser = new DOMParser();
+      const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+      const tables = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tbl'));
+
+      let workshopTitle = 'ATÖLYE FAALİYET RAPORU';
+      const blocks = [];
+      // Belge genelinde hangi bölümdeyiz (tablo sınırlarından bağımsız): 'okul' | 'bireysel'
+      let section = 'okul';
+
+      for (let tblIdx = 0; tblIdx < tables.length; tblIdx++) {
+        const tbl = tables[tblIdx];
+        const rows = Array.from(tbl.children).filter((el) => el.localName === 'tr');
+        let currentBlock = null;
+
+        const flushBlock = (endTrIdx) => {
+          if (!currentBlock) return;
+          currentBlock.docxLoc.endTrIdx = Math.max(currentBlock.docxLoc.startTrIdx, endTrIdx);
+          const hasAnyContent =
+            cleanSpaces(currentBlock.tarihRaw) ||
+            cleanSpaces(currentBlock.egitmenRaw) ||
+            cleanSpaces(currentBlock.okulAdiRaw) ||
+            cleanSpaces(currentBlock.ogrenciRaw);
+          if (hasAnyContent) {
+            blocks.push(currentBlock);
+          }
+          currentBlock = null;
+        };
+
+        for (let trIdx = 0; trIdx < rows.length; trIdx++) {
+          const tr = rows[trIdx];
+          const cells = Array.from(tr.children).filter((el) => el.localName === 'tc');
+          if (cells.length === 0) continue;
+          const cellTexts = cells.map(getCellText);
+          const firstCell = cellTexts[0] || '';
+          const firstKey = stripForMatch(firstCell);
+
+          // Atölye başlığını yakala
+          if (firstCell.includes('ATÖLYESİ') && firstCell.includes('AYLIK ÖZET')) {
+            const m = firstCell.match(/(.+?ATÖLYESİ)/i);
+            if (m) workshopTitle = cleanSpaces(m[1]);
+          }
+          // Bölüm başlıkları: Bireysel ziyaretçiler / Okul grupları
+          const rowKey = stripForMatch(cellTexts.join(' '));
+          if (rowKey.includes('gunlukveriler') && rowKey.includes('bireysel')) {
+            flushBlock(trIdx - 1);
+            section = 'bireysel';
+            continue;
+          }
+          if (rowKey.includes('gunlukveriler') && rowKey.includes('okulgrup')) {
+            flushBlock(trIdx - 1);
+            section = 'okul';
+            continue;
+          }
+
+          // Yeni seans bloğu: "Tarih / Gün:"
+          if (/tarih\s*\/\s*gün/i.test(firstCell)) {
+            flushBlock(trIdx - 1);
+            const afterColon = firstCell.replace(/^.*?tarih\s*\/\s*gün\s*:?\s*/i, '').trim();
+            let datePart = afterColon;
+            let dayPart = '';
+            const dm = afterColon.match(/^(\d{1,2}[./-]\d{1,2}[./-](?:\d{4}|\d{2}))(?:\s*[\/\-–—,]?\s*(.*))?$/);
+            if (dm) {
+              datePart = dm[1];
+              dayPart = (dm[2] || '').trim();
+            } else if (afterColon.includes('/')) {
+              const splitIdx = afterColon.lastIndexOf('/');
+              datePart = afterColon.slice(0, splitIdx).trim();
+              dayPart = afterColon.slice(splitIdx + 1).trim();
+            }
+
+            let seansRaw = '';
+            const rightText = cellTexts.slice(1).join(' ');
+            const seansMatch = rightText.match(/seans\s*:?\s*(.*)$/i);
+            if (seansMatch) seansRaw = cleanSpaces(seansMatch[1]);
+
+            currentBlock = {
+              section,
+              docxLoc: { tblIdx, startTrIdx: trIdx, endTrIdx: trIdx },
+              tarihRaw: datePart,
+              gunRaw: dayPart,
+              seansRaw,
+              egitmenRaw: '',
+              etkinlikRaw: '',
+              sorumluOgretmenRaw: '',
+              iletisimRaw: '',
+              okulAdiRaw: '',
+              okulTuruRaw: '',
+              yasDuzeyiRaw: '',
+              ogrenciRaw: '',
+            };
+            continue;
+          }
+
+          if (!currentBlock) continue;
+
+          const val = cleanSpaces(cellTexts.slice(1).join(' '));
+          if (firstKey.includes('egitmenadi')) currentBlock.egitmenRaw = val;
+          else if (firstKey.includes('etkinlikadi')) currentBlock.etkinlikRaw = val;
+          else if (firstKey.includes('okulsorumluogretmen')) currentBlock.sorumluOgretmenRaw = val;
+          else if (firstKey.includes('ogretmeniletisim')) currentBlock.iletisimRaw = val;
+          else if (firstKey === 'okuladi') currentBlock.okulAdiRaw = val;
+          else if (firstKey.includes('okulturu')) currentBlock.okulTuruRaw = val;
+          else if (firstKey.includes('ogrenciyas')) currentBlock.yasDuzeyiRaw = val;
+          else if (firstKey.includes('ogrencisayisi')) currentBlock.ogrenciRaw = val;
+        }
+        flushBlock(rows.length - 1);
+      }
+
+      if (blocks.length === 0) {
+        throw new Error('Word dosyasında analiz edilecek dolu seans bloğu bulunamadı.');
+      }
+
+      // Bireysel ziyaretçi blokları okul analizine katılmaz (okul adı girilmişse okul seansı sayılır)
+      const isIndividual = (b) => b.section === 'bireysel' && !cleanSpaces(b.okulAdiRaw);
+      const schoolBlocks = blocks.filter((b) => !isIndividual(b));
+      const individuals = blocks.filter(isIndividual).map((b) => {
+        const parsedDate = parseTurkishDate(b.tarihRaw);
+        const st = parseStrictStudentCount(b.ogrenciRaw);
+        return {
+          tarih: parsedDate.valid ? parsedDate.formatted : cleanSpaces(b.tarihRaw),
+          seans: cleanSpaces(b.seansRaw),
+          egitmen: cleanSpaces(b.egitmenRaw),
+          etkinlik: cleanSpaces(b.etkinlikRaw),
+          ogrenciRaw: st.raw,
+          ogrenciSayisi: st.valid ? st.value : null,
+          studentValid: st.valid,
+        };
+      });
+
+      // Önce tüm geçerli tarihlerden çoğunluk yıl/ay (rapor dönemi) hesapla
+      const parsedDates = schoolBlocks.map((b) => parseTurkishDate(b.tarihRaw));
+      const initialPeriod = computeReportPeriod(parsedDates.filter((p) => p.valid).map((p) => p.dateObj));
+
+      const sessions = [];
+      const importAutoFixes = [];
+
+      schoolBlocks.forEach((b, idx) => {
+        const id = newId();
+        const parsedDate = parsedDates[idx];
+        let gun = cleanSpaces(b.gunRaw);
+        const origGun = gun;
+
+        if (parsedDate.valid) {
+          const yearWrong = initialPeriod.majorityYear && parsedDate.dateObj.getFullYear() !== initialPeriod.majorityYear;
+          const monthWrong = initialPeriod.majorityMonth && (parsedDate.dateObj.getMonth() + 1) !== initialPeriod.majorityMonth;
+
+          // Yıl veya ay çoğunluk döneminden farklıysa gün adını OTOMATİK BOZMA (hibrit kontrol uyaracak)
+          if (!yearWrong && !monthWrong) {
+            const expectedDay = TR_DAYS[parsedDate.dateObj.getDay()];
+            if (!gun) {
+              importAutoFixes.push({
+                id: newId(),
+                sessionId: id,
+                kind: 'missing_day',
+                label: 'Eksik gün adı tamamlandı',
+                detail: `Boş bırakılan gün adı takvime göre "${expectedDay}" olarak eklendi.`,
+                oldVal: '',
+                newVal: expectedDay,
+                wordFixed: false,
+              });
+            } else if (stripForMatch(gun) !== stripForMatch(expectedDay)) {
+              importAutoFixes.push({
+                id: newId(),
+                sessionId: id,
+                kind: 'wrong_day',
+                label: 'Gün adı düzeltildi',
+                detail: `"${gun}" → "${expectedDay}" olarak takvime göre düzeltildi.`,
+                oldVal: origGun,
+                newVal: expectedDay,
+                wordFixed: false,
+              });
+            }
+            gun = expectedDay;
+          }
+        }
+
+        const okulAdiInput = cleanSpaces(b.okulAdiRaw);
+        const typeRes = normalizeSchoolType(b.okulTuruRaw, okulAdiInput);
+        if (typeRes.normalizedFrom) {
+          importAutoFixes.push({
+            id: newId(),
+            sessionId: id,
+            kind: 'normalized_type',
+            label: 'Okul türü standartlaştırıldı',
+            detail: `"${typeRes.normalizedFrom}" → "${typeRes.value}" olarak birleştirildi.`,
+            oldVal: typeRes.normalizedFrom,
+            newVal: typeRes.value,
+            wordFixed: false,
+          });
+        } else if (typeRes.inferred) {
+          importAutoFixes.push({
+            id: newId(),
+            sessionId: id,
+            kind: 'inferred_type',
+            label: 'Boş okul türü okul adından çıkarıldı',
+            detail: `Okul adı ("${okulAdiInput}") üzerinden "${typeRes.value}" olarak belirlendi.`,
+            oldVal: '',
+            newVal: typeRes.value,
+            wordFixed: false,
+          });
+        }
+
+        const studentRes = parseStrictStudentCount(b.ogrenciRaw);
+        const tarihFormatted = parsedDate.valid ? parsedDate.formatted : cleanSpaces(b.tarihRaw);
+        const egitmenInput = cleanSpaces(b.egitmenRaw);
+        const etkinlikInput = cleanSpaces(b.etkinlikRaw);
+
+        sessions.push({
+          id,
+          docxLoc: b.docxLoc,
+          origSnapshot: {
+            tarih: cleanSpaces(b.tarihRaw),
+            gun: origGun,
+            egitmenInput,
+            etkinlikInput,
+            okulAdiInput,
+            okulTuruRaw: cleanSpaces(b.okulTuruRaw),
+            okulTuru: typeRes.value,
+            ogrenciRaw: cleanSpaces(b.ogrenciRaw),
+            ogrenciSayisi: studentRes.valid ? studentRes.value : null,
+            studentValid: studentRes.valid,
+          },
+          tarih: tarihFormatted,
+          dateValid: parsedDate.valid,
+          dateObj: parsedDate.dateObj,
+          gun,
+          gunWord: origGun,
+          seans: cleanSpaces(b.seansRaw),
+          // Word'de girilen yazımlar (…Input) + analizde kullanılan birleştirilmiş adlar
+          egitmenInput,
+          etkinlikInput,
+          okulAdiInput,
+          egitmen: '',
+          etkinlik: '',
+          okulAdi: '',
+          okulTuru: typeRes.value,
+          okulTuruWord: cleanSpaces(b.okulTuruRaw),
+          ogrenciRaw: studentRes.raw,
+          ogrenciSayisi: studentRes.valid ? studentRes.value : null,
+          studentValid: studentRes.valid,
+          yasDuzeyi: cleanSpaces(b.yasDuzeyiRaw),
+          sorumluOgretmen: cleanSpaces(b.sorumluOgretmenRaw),
+          iletisim: cleanSpaces(b.iletisimRaw),
+        });
+      });
+
+      state.fileName = file.name;
+      state.workshopTitle = workshopTitle;
+      state.originalDocxBytes = origBytes;
+      state.deletedDocxLocs = [];
+      state.sessions = sessions;
+      state.individuals = individuals;
+      state.nameSplits = { okulAdi: new Set(), egitmen: new Set(), etkinlik: new Set() };
+      state.poolDismissed = new Set();
+      state.dateDismissed = new Set();
+      state.appliedFixes = [];
+      state.importAutoFixes = importAutoFixes;
+    }
+
+    /* =========================================================================
+       3. DYNAMIC AUDIT ENGINE (RUNS ON LOAD & EVERY INLINE EDIT)
+    ========================================================================= */
+
+    function runAudit() {
+      const errors = [];
+      state.reportPeriod = computeReportPeriod(state.sessions.filter((s) => s.dateValid).map((s) => s.dateObj));
+
+      // Otomatik düzeltmeler seans kimliğine bağlı: silinen satırların mesajı kalkar, Word'de onaylananlar listeden düşer
+      const indexById = new Map(state.sessions.map((s, i) => [s.id, i]));
+      const autoFixes = state.importAutoFixes
+        .filter((f) => !f.wordFixed && indexById.has(f.sessionId))
+        .map((f) => {
+          const i = indexById.get(f.sessionId);
+          const s = state.sessions[i];
+          return {
+            id: f.id,
+            sessionId: f.sessionId,
+            kind: f.kind,
+            oldVal: f.oldVal,
+            newVal: f.newVal,
+            label: f.label,
+            rowNo: i + 1,
+            title: `Satır ${i + 1} (${s.tarih || 'Tarihsiz'}) — ${f.label}`,
+            detail: f.detail,
+          };
+        })
+        .sort((a, b) => a.rowNo - b.rowNo);
+
+      state.sessions.forEach((s, idx) => {
+        const rowNo = idx + 1;
+        const loc = `Satır ${rowNo} (${s.tarih || 'Tarihsiz'}${s.seans ? ' – Seans ' + s.seans : ''})`;
+
+        // 1. KRİTİK: Okul Düzeyi – Okul Adı Eşleşmiyor
+        const nameLevel = detectSingleLevelFromSchoolName(s.okulAdi);
+        s.levelMismatch = false;
+        s.levelMismatchMsg = '';
+
+        if (
+          nameLevel &&
+          STANDARD_LEVELS.includes(s.okulTuru) &&
+          nameLevel !== s.okulTuru
+        ) {
+          s.levelMismatch = true;
+          s.levelMismatchMsg = `Okul düzeyi okul adındaki düzeyle eşleşmiyor, kontrol et. (${s.okulAdi} → ${nameLevel}, girilen düzey: ${s.okulTuru})`;
+          errors.push({
+            type: 'level_mismatch',
+            sessionId: s.id,
+            rowNo,
+            suggestedLevel: nameLevel,
+            currentLevel: s.okulTuru,
+            schoolName: s.okulAdi,
+            title: 'Okul düzeyi okul adındaki düzeyle eşleşmiyor, kontrol et.',
+            detail: `${loc} — Okul Adı: "${s.okulAdi}" (${nameLevel}) / Girilen Okul Düzeyi: "${s.okulTuru}". Hesaplamada girilen düzey (${s.okulTuru}) baz alındı.`,
+          });
+        }
+
+        // 2. Geçersiz veya Boş Öğrenci Sayısı (Analize Eklenmedi)
+        if (!s.studentValid) {
+          const shownVal = s.ogrenciRaw ? `"${s.ogrenciRaw}"` : 'boş';
+          errors.push({
+            type: 'invalid_student',
+            sessionId: s.id,
+            rowNo,
+            currentRaw: s.ogrenciRaw,
+            title: `Geçersiz veya boş öğrenci sayısı (Analize Eklenmedi)`,
+            detail: `${loc} — Öğrenci sayısı alanında ${shownVal} yazılı olduğu için bu seans toplam hesaplamalara eklenmedi.`,
+          });
+        }
+
+        // 3. Bozuk veya Eksik Tarih
+        s.suspiciousDate = null;
+        if (!s.dateValid) {
+          const shownDate = s.tarih ? `"${s.tarih}"` : 'boş';
+          errors.push({
+            type: 'invalid_date',
+            sessionId: s.id,
+            rowNo,
+            currentDate: s.tarih,
+            title: `Bozuk veya eksik tarih`,
+            detail: `${loc} — Tarih alanında ${shownDate} girilmiş; geçersiz olduğu için Günlük Dağılım tablosuna dahil edilmedi.`,
+          });
+        } else if (!state.dateDismissed.has(s.id)) {
+          // 3b. Hibrit Tarih Kontrolü (çoğunluk yıl/ay + gün adı çapraz kontrol)
+          const susp = evaluateSuspiciousDate(s, state.reportPeriod);
+          if (susp) {
+            s.suspiciousDate = susp;
+            const periodLabel = state.reportPeriod.majorityMonth
+              ? `${TR_MONTHS[state.reportPeriod.majorityMonth - 1]} ${state.reportPeriod.majorityYear}`
+              : `${state.reportPeriod.majorityYear}`;
+            const title = susp.suggestedDate
+              ? `Şüpheli tarih (${s.tarih}) — Öneri: ${susp.suggestedDate}`
+              : `Şüpheli tarih (${s.tarih}) — Rapor dönemi (${periodLabel}) ile uyuşmuyor`;
+            errors.push({
+              type: 'suspicious_date',
+              sessionId: s.id,
+              rowNo,
+              currentDate: s.tarih,
+              currentDay: s.gun,
+              suspicious: susp,
+              title,
+              detail: `${loc} — ${susp.evidence}`,
+            });
+          }
+        }
+
+        // 4. Eksik Zorunlu Alanlar
+        const missing = [];
+        if (!cleanSpaces(s.okulAdi)) missing.push('Okul Adı');
+        if (!cleanSpaces(s.egitmen)) missing.push('Eğitmen Adı');
+        if (!cleanSpaces(s.etkinlik)) missing.push('Etkinlik Adı');
+        if (missing.length > 0) {
+          errors.push({
+            type: 'missing_field',
+            sessionId: s.id,
+            rowNo,
+            title: `Eksik zorunlu alan: ${missing.join(', ')}`,
+            detail: `${loc} — ${missing.join(', ')} alanı boş bırakılmış.`,
+          });
+        }
+      });
+
+      state.audit = {
+        errors,
+        merges: state.merges,
+        splits: state.splitsActive,
+        poolSuggestions: state.poolSuggestions,
+        appliedFixes: state.appliedFixes,
+        autoFixes,
+      };
+    }
+
+    /* =========================================================================
+       4. METRICS AGGREGATION (ONLY VALID STUDENT COUNT ROWS IN TOTALS)
+    ========================================================================= */
+
+    function computeMetrics() {
+      const validRows = state.sessions.filter((s) => s.studentValid);
+
+      const totalSessions = validRows.length;
+      const totalStudents = validRows.reduce((acc, s) => acc + s.ogrenciSayisi, 0);
+      const uniqueSchools = new Set(validRows.map((s) => s.okulAdi).filter(Boolean));
+
+      // By School Type
+      const typeOrder = ['İlkokul', 'Ortaokul', 'Okul Öncesi', 'Lise'];
+      const typeMap = new Map();
+      for (const s of validRows) {
+        const t = s.okulTuru || 'Belirtilmemiş';
+        if (!typeMap.has(t)) typeMap.set(t, { type: t, schools: new Set(), sessions: 0, students: 0 });
+        const rec = typeMap.get(t);
+        if (s.okulAdi) rec.schools.add(s.okulAdi);
+        rec.sessions += 1;
+        rec.students += s.ogrenciSayisi;
+      }
+      const byType = Array.from(typeMap.values()).sort((a, b) => {
+        const ia = typeOrder.indexOf(a.type);
+        const ib = typeOrder.indexOf(b.type);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+
+      // By School (okul adına göre tek satır; farklı tür girilmişse tüm türler gösterilir)
+      const schoolMap = new Map();
+      for (const s of validRows) {
+        const name = s.okulAdi || '(Belirtilmemiş)';
+        if (!schoolMap.has(name)) {
+          schoolMap.set(name, { name, typeCounts: new Map(), sessions: 0, students: 0 });
+        }
+        const rec = schoolMap.get(name);
+        rec.typeCounts.set(s.okulTuru, (rec.typeCounts.get(s.okulTuru) || 0) + 1);
+        rec.sessions += 1;
+        rec.students += s.ogrenciSayisi;
+      }
+      const bySchool = Array.from(schoolMap.values())
+        .map((r) => {
+          const types = Array.from(r.typeCounts.entries()).sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+          return { ...r, types, type: types[0] };
+        })
+        .sort((a, b) => b.students - a.students);
+
+      const validIndividuals = state.individuals.filter((i) => i.studentValid);
+
+      // By Instructor
+      const instMap = new Map();
+      for (const s of validRows) {
+        const name = s.egitmen || '(Belirtilmemiş)';
+        if (!instMap.has(name)) {
+          instMap.set(name, { name, ilkokul: 0, ortaokul: 0, sessions: 0, students: 0 });
+        }
+        const rec = instMap.get(name);
+        if (s.okulTuru === 'İlkokul') rec.ilkokul += 1;
+        if (s.okulTuru === 'Ortaokul') rec.ortaokul += 1;
+        rec.sessions += 1;
+        rec.students += s.ogrenciSayisi;
+      }
+      const byInstructor = Array.from(instMap.values()).sort((a, b) => b.sessions - a.sessions);
+
+      // By Activity
+      const actMap = new Map();
+      for (const s of validRows) {
+        const name = s.etkinlik || '(Belirtilmemiş)';
+        if (!actMap.has(name)) {
+          actMap.set(name, { name, ilkokul: 0, ortaokul: 0, sessions: 0, students: 0 });
+        }
+        const rec = actMap.get(name);
+        if (s.okulTuru === 'İlkokul') rec.ilkokul += 1;
+        if (s.okulTuru === 'Ortaokul') rec.ortaokul += 1;
+        rec.sessions += 1;
+        rec.students += s.ogrenciSayisi;
+      }
+      const byActivity = Array.from(actMap.values()).sort((a, b) => b.sessions - a.sessions);
+
+      // Daily Breakdown (only rows with valid date AND valid student count)
+      const dailyMap = new Map();
+      for (const s of validRows) {
+        if (!s.dateValid) continue;
+        if (!dailyMap.has(s.tarih)) {
+          dailyMap.set(s.tarih, {
+            tarih: s.tarih,
+            dateObj: s.dateObj,
+            gun: s.gun,
+            ilkSeans: 0,
+            ilkOgr: 0,
+            ortSeans: 0,
+            ortOgr: 0,
+            topSeans: 0,
+            topOgr: 0,
+          });
+        }
+        const d = dailyMap.get(s.tarih);
+        if (s.okulTuru === 'İlkokul') {
+          d.ilkSeans += 1;
+          d.ilkOgr += s.ogrenciSayisi;
+        } else if (s.okulTuru === 'Ortaokul') {
+          d.ortSeans += 1;
+          d.ortOgr += s.ogrenciSayisi;
+        }
+        d.topSeans += 1;
+        d.topOgr += s.ogrenciSayisi;
+      }
+      const byDaily = Array.from(dailyMap.values()).sort((a, b) => a.dateObj - b.dateObj);
+
+      return {
+        validRows,
+        totalSessions,
+        totalStudents,
+        uniqueSchoolCount: uniqueSchools.size,
+        ilkokul: typeMap.get('İlkokul') || { schools: new Set(), sessions: 0, students: 0 },
+        ortaokul: typeMap.get('Ortaokul') || { schools: new Set(), sessions: 0, students: 0 },
+        byType,
+        bySchool,
+        byInstructor,
+        byActivity,
+        byDaily,
+        individualSessions: state.individuals.length,
+        individualStudents: validIndividuals.reduce((acc, i) => acc + i.ogrenciSayisi, 0),
+      };
+    }
+
+    /* =========================================================================
+       5. RENDER FUNCTIONS
+    ========================================================================= */
+
+    function renderAll() {
+      applyNameMerging();
+      runAudit();
+      const m = computeMetrics();
+      renderAuditBannerAndBadge();
+      renderKPIs(m);
+      renderDashboardTables(m);
+      renderCharts(m);
+      populateFilters();
+      renderSessionsTable();
+      renderDailyTable(m);
+      renderAuditTab();
+    }
+
+    function renderAuditBannerAndBadge() {
+      const { errors, merges, splits, poolSuggestions, appliedFixes, autoFixes } = state.audit;
+      const nameItemsCount = merges.length + splits.length + poolSuggestions.length;
+      const pendingTotal = errors.length + nameItemsCount + autoFixes.length;
+      const totalAll = pendingTotal + appliedFixes.length;
+
+      // Tab Badge
+      const badge = document.getElementById('auditTabBadge');
+      if (pendingTotal === 0) {
+        badge.textContent = appliedFixes.length > 0 ? `✓ ${appliedFixes.length}` : 'Temiz';
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+      } else if (errors.length > 0) {
+        badge.textContent = `! ${pendingTotal}`;
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#DC2626] text-white';
+      } else {
+        badge.textContent = String(pendingTotal);
+        badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#D97706] text-white';
+      }
+
+      // Top Single-Line Banner
+      const banner = document.getElementById('auditBanner');
+      const icon = document.getElementById('auditBannerIcon');
+      const text = document.getElementById('auditBannerText');
+
+      if (totalAll === 0) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      const parts = [];
+      if (errors.length > 0) parts.push(`${errors.length} kritik hata / kontrol`);
+      if (merges.length > 0) parts.push(`${merges.length} yazım farkı birleştirildi`);
+      if (poolSuggestions.length > 0) parts.push(`${poolSuggestions.length} okul havuzu önerisi`);
+      if (splits.length > 0) parts.push(`${splits.length} ad elle ayrı tutuldu`);
+      if (appliedFixes.length > 0) parts.push(`${appliedFixes.length} onaylanan düzeltme`);
+      if (autoFixes.length > 0) parts.push(`${autoFixes.length} otomatik düzeltme`);
+
+      if (errors.length > 0) {
+        banner.className = 'rounded-xl px-4 py-2.5 border bg-red-50 border-red-200 text-red-900 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-red-100/70 transition';
+        icon.className = 'w-5 h-5 rounded-full bg-[#DC2626] text-white flex items-center justify-center font-extrabold text-xs shrink-0';
+        icon.textContent = '!';
+      } else if (nameItemsCount > 0 || autoFixes.length > 0) {
+        banner.className = 'rounded-xl px-4 py-2.5 border bg-amber-50 border-amber-200 text-amber-900 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-amber-100/70 transition';
+        icon.className = 'w-5 h-5 rounded-full bg-[#D97706] text-white flex items-center justify-center font-bold text-xs shrink-0';
+        icon.textContent = 'i';
+      } else {
+        banner.className = 'rounded-xl px-4 py-2.5 border bg-emerald-50 border-emerald-200 text-emerald-900 flex flex-wrap items-center justify-between gap-2 cursor-pointer hover:bg-emerald-100/70 transition';
+        icon.className = 'w-5 h-5 rounded-full bg-[#1E7E4E] text-white flex items-center justify-center font-bold text-xs shrink-0';
+        icon.textContent = '✓';
+      }
+      text.textContent = `Denetim özeti: ${parts.join(', ')}.`;
+    }
+
+    function renderKPIs(m) {
+      const cards = [
+        {
+          label: 'Toplam Seans',
+          value: fmtNum(m.totalSessions),
+          sub: `Ort. ${m.totalSessions ? fmtDec(m.totalStudents / m.totalSessions) : '0,0'} öğr/seans`,
+          accent: 'border-t-4 border-t-[#1F3864]',
+          valColor: 'text-[#1F3864]',
+        },
+        {
+          label: 'Toplam Öğrenci',
+          value: fmtNum(m.totalStudents),
+          sub: `${m.byDaily.length} faaliyet günü${m.individualSessions ? ` · +${fmtNum(m.individualStudents)} bireysel ziyaretçi` : ''}`,
+          accent: 'border-t-4 border-t-[#2F5496]',
+          valColor: 'text-[#1F3864]',
+        },
+        {
+          label: 'İlkokul',
+          value: `${fmtNum(m.ilkokul.sessions)} Seans`,
+          sub: `${fmtNum(m.ilkokul.students)} Öğrenci (${m.ilkokul.schools.size} okul)`,
+          accent: 'border-t-4 border-t-[#1E7E4E] bg-[#EBF5EE]/50',
+          valColor: 'text-[#1E7E4E]',
+        },
+        {
+          label: 'Ortaokul',
+          value: `${fmtNum(m.ortaokul.sessions)} Seans`,
+          sub: `${fmtNum(m.ortaokul.students)} Öğrenci (${m.ortaokul.schools.size} okul)`,
+          accent: 'border-t-4 border-t-[#2F5496] bg-[#EEF3FA]/60',
+          valColor: 'text-[#2F5496]',
+        },
+        {
+          label: 'Farklı Okul Sayısı',
+          value: fmtNum(m.uniqueSchoolCount),
+          sub: `${m.byActivity.length} farklı etkinlik`,
+          accent: 'border-t-4 border-t-slate-500',
+          valColor: 'text-slate-800',
+        },
+      ];
+
+      document.getElementById('kpiGrid').innerHTML = cards
+        .map(
+          (c) => `
+          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 ${c.accent}">
+            <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">${c.label}</div>
+            <div class="text-2xl font-extrabold mt-1 ${c.valColor}">${c.value}</div>
+            <div class="text-xs text-slate-500 mt-1 font-medium">${c.sub}</div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function typeBadgeHtml(type) {
+      if (type === 'İlkokul') {
+        return `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EBF5EE] text-[#1E7E4E] border border-[#B7E1C7]">İlkokul</span>`;
+      }
+      if (type === 'Ortaokul') {
+        return `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#EEF3FA] text-[#2F5496] border border-[#C5D6EE]">Ortaokul</span>`;
+      }
+      return `<span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${escapeHtml(type)}</span>`;
+    }
+
+    function renderDashboardTables(m) {
+      // 1. Okul Türüne Göre
+      const t1Rows = m.byType
+        .map((r) => {
+          const avg = r.sessions ? r.students / r.sessions : 0;
+          const pct = m.totalStudents ? (r.students / m.totalStudents) * 100 : 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 font-medium">${typeBadgeHtml(r.type)}</td>
+              <td class="px-4 py-2.5 text-right">${fmtNum(r.schools.size)}</td>
+              <td class="px-4 py-2.5 text-right font-semibold">${fmtNum(r.sessions)}</td>
+              <td class="px-4 py-2.5 text-right font-bold text-[#1F3864]">${fmtNum(r.students)}</td>
+              <td class="px-4 py-2.5 text-right text-slate-600">${fmtDec(avg)}</td>
+              <td class="px-4 py-2.5 text-right text-slate-600">%${fmtDec(pct)}</td>
+            </tr>`;
+        })
+        .join('');
+      const totalAvg = m.totalSessions ? m.totalStudents / m.totalSessions : 0;
+      document.getElementById('tblSchoolTypeBody').innerHTML =
+        t1Rows +
+        `<tr class="bg-[#EEF3FA] font-bold text-[#1F3864] border-t-2 border-[#1F3864]">
+          <td class="px-4 py-3">GENEL TOPLAM</td>
+          <td class="px-4 py-3 text-right">${fmtNum(m.uniqueSchoolCount)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(m.totalSessions)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(m.totalStudents)}</td>
+          <td class="px-4 py-3 text-right">${fmtDec(totalAvg)}</td>
+          <td class="px-4 py-3 text-right">%100,0</td>
+        </tr>`;
+
+      // 2. Okul Bazlı
+      document.getElementById('tblSchoolBody').innerHTML = m.bySchool
+        .map((r) => {
+          const avg = r.sessions ? r.students / r.sessions : 0;
+          const pct = m.totalStudents ? (r.students / m.totalStudents) * 100 : 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 font-medium text-slate-800">${escapeHtml(r.name)}</td>
+              <td class="px-4 py-2.5"><div class="flex flex-wrap gap-1">${r.types.map(typeBadgeHtml).join('')}</div></td>
+              <td class="px-4 py-2.5 text-right font-semibold">${fmtNum(r.sessions)}</td>
+              <td class="px-4 py-2.5 text-right font-bold text-[#1F3864]">${fmtNum(r.students)}</td>
+              <td class="px-4 py-2.5 text-right text-slate-600">${fmtDec(avg)}</td>
+              <td class="px-4 py-2.5 text-right text-slate-600">%${fmtDec(pct)}</td>
+            </tr>`;
+        })
+        .join('');
+
+      // 3. Eğitmen Bazlı
+      document.getElementById('tblInstructorBody').innerHTML = m.byInstructor
+        .map((r) => {
+          const pct = m.totalSessions ? (r.sessions / m.totalSessions) * 100 : 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3.5 py-2.5 font-medium text-slate-800">${escapeHtml(r.name)}</td>
+              <td class="px-3 py-2.5 text-right text-[#1E7E4E] font-medium">${fmtNum(r.ilkokul)}</td>
+              <td class="px-3 py-2.5 text-right text-[#2F5496] font-medium">${fmtNum(r.ortaokul)}</td>
+              <td class="px-3 py-2.5 text-right font-semibold">${fmtNum(r.sessions)}</td>
+              <td class="px-3 py-2.5 text-right font-bold text-[#1F3864]">${fmtNum(r.students)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-600">%${fmtDec(pct)}</td>
+            </tr>`;
+        })
+        .join('');
+
+      // 4. Etkinlik Bazlı
+      document.getElementById('tblActivityBody').innerHTML = m.byActivity
+        .map((r) => {
+          const pct = m.totalSessions ? (r.sessions / m.totalSessions) * 100 : 0;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-3.5 py-2.5 font-medium text-slate-800">${escapeHtml(r.name)}</td>
+              <td class="px-3 py-2.5 text-right text-[#1E7E4E] font-medium">${fmtNum(r.ilkokul)}</td>
+              <td class="px-3 py-2.5 text-right text-[#2F5496] font-medium">${fmtNum(r.ortaokul)}</td>
+              <td class="px-3 py-2.5 text-right font-semibold">${fmtNum(r.sessions)}</td>
+              <td class="px-3 py-2.5 text-right font-bold text-[#1F3864]">${fmtNum(r.students)}</td>
+              <td class="px-3 py-2.5 text-right text-slate-600">%${fmtDec(pct)}</td>
+            </tr>`;
+        })
+        .join('');
+    }
+
+    function renderCharts(m) {
+      if (state.charts.schoolType) state.charts.schoolType.destroy();
+      if (state.charts.schools) state.charts.schools.destroy();
+
+      const ctx1 = document.getElementById('chartSchoolType').getContext('2d');
+      state.charts.schoolType = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: m.byType.map((r) => r.type),
+          datasets: [
+            {
+              label: 'Öğrenci Sayısı',
+              data: m.byType.map((r) => r.students),
+              backgroundColor: m.byType.map((r) =>
+                r.type === 'İlkokul' ? '#1E7E4E' : r.type === 'Ortaokul' ? '#2F5496' : '#64748B'
+              ),
+              borderRadius: 8,
+              maxBarThickness: 56,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            x: { grid: { display: false } },
+          },
+        },
+      });
+
+      const ctx2 = document.getElementById('chartSchools').getContext('2d');
+      state.charts.schools = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: m.bySchool.map((r) => (r.name.length > 28 ? r.name.slice(0, 26) + '…' : r.name)),
+          datasets: [
+            {
+              label: 'Öğrenci Sayısı',
+              data: m.bySchool.map((r) => r.students),
+              backgroundColor: m.bySchool.map((r) =>
+                r.type === 'İlkokul' ? '#1E7E4E' : r.type === 'Ortaokul' ? '#2F5496' : '#64748B'
+              ),
+              borderRadius: 6,
+              maxBarThickness: 28,
+            },
+          ],
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#F1F5F9' } },
+            y: { grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    function populateFilters() {
+      const fill = (id, values, defaultLabel) => {
+        const sel = document.getElementById(id);
+        const prev = sel.value;
+        sel.innerHTML =
+          `<option value="">${defaultLabel}</option>` +
+          values.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+        if (values.includes(prev)) sel.value = prev;
+      };
+      fill('filterType', Array.from(new Set(state.sessions.map((s) => s.okulTuru).filter(Boolean))), 'Tüm Okul Türleri');
+      fill('filterInstructor', Array.from(new Set(state.sessions.map((s) => s.egitmen).filter(Boolean))), 'Tüm Eğitmenler');
+      fill('filterActivity', Array.from(new Set(state.sessions.map((s) => s.etkinlik).filter(Boolean))), 'Tüm Etkinlikler');
+    }
+
+    /** Girilen yazım analizde başka bir yazımla birleştirildiyse turuncu ≈ rozeti. */
+    function mergeBadgeHtml(input, canon) {
+      if (!input || !canon || trLower(input) === trLower(canon)) return '';
+      const tip = `Yazım farkı: analizde "${canon}" olarak sayıldı.`;
+      return `<span title="${escapeHtml(tip)}" class="w-5 h-5 rounded-full bg-[#D97706] text-white font-bold text-xs inline-flex items-center justify-center shrink-0 cursor-help">≈</span>`;
+    }
+
+    function renderSessionsTable() {
+      const q = trLower(document.getElementById('filterSearch').value);
+      const fType = document.getElementById('filterType').value;
+      const fInst = document.getElementById('filterInstructor').value;
+      const fAct = document.getElementById('filterActivity').value;
+
+      const filtered = state.sessions
+        .map((s, originalIndex) => ({ s, originalIndex }))
+        .filter(({ s }) => {
+          if (fType && s.okulTuru !== fType) return false;
+          if (fInst && s.egitmen !== fInst) return false;
+          if (fAct && s.etkinlik !== fAct) return false;
+          if (q) {
+            const hay = trLower(
+              `${s.tarih} ${s.gun} ${s.egitmen} ${s.etkinlik} ${s.okulAdi} ${s.egitmenInput} ${s.etkinlikInput} ${s.okulAdiInput} ${s.sorumluOgretmen}`
+            );
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+      const tbody = document.getElementById('tblSessionsBody');
+      tbody.innerHTML = filtered
+        .map(({ s, originalIndex }) => {
+          const baseOpts = ['İlkokul', 'Ortaokul', 'Okul Öncesi', 'Lise', 'Belirtilmemiş'];
+          if (s.okulTuru && !baseOpts.includes(s.okulTuru)) baseOpts.push(s.okulTuru);
+          const typeOptions = baseOpts
+            .map((opt) => `<option value="${escapeHtml(opt)}" ${s.okulTuru === opt ? 'selected' : ''}>${escapeHtml(opt)}</option>`)
+            .join('');
+
+          const selectColor =
+            s.okulTuru === 'İlkokul'
+              ? 'bg-[#EBF5EE] text-[#1E7E4E] border-[#B7E1C7]'
+              : s.okulTuru === 'Ortaokul'
+              ? 'bg-[#EEF3FA] text-[#2F5496] border-[#C5D6EE]'
+              : 'bg-slate-100 text-slate-700 border-slate-200';
+
+          const mismatchBadge = s.levelMismatch
+            ? `<span title="${escapeHtml(s.levelMismatchMsg)}" class="w-5 h-5 rounded-full bg-[#DC2626] text-white font-extrabold text-xs inline-flex items-center justify-center shrink-0 cursor-help shadow-xs">!</span>`
+            : '';
+
+          const studentCell = s.studentValid
+            ? `<input data-id="${s.id}" type="text" value="${s.ogrenciSayisi}" class="inline-student-input w-16 px-2 py-1 text-right font-bold text-[#1F3864] border border-slate-200 rounded-md focus:ring-2 focus:ring-[#2F5496] focus:outline-none" />`
+            : `<div class="inline-flex items-center gap-1.5 justify-end">
+                 <span class="px-1.5 py-0.5 rounded bg-red-100 text-[#DC2626] text-[10px] font-bold">Analize Eklenmedi</span>
+                 <input data-id="${s.id}" type="text" value="${escapeHtml(s.ogrenciRaw)}" placeholder="Sayı" class="inline-student-input w-16 px-2 py-1 text-right font-bold text-[#DC2626] border border-red-300 bg-red-50 rounded-md focus:ring-2 focus:ring-[#DC2626] focus:outline-none" />
+               </div>`;
+
+          return `
+            <tr class="hover:bg-slate-50/90 ${!s.studentValid ? 'bg-red-50/30' : ''}">
+              <td class="px-3 py-2 text-center text-slate-400 font-medium">${originalIndex + 1}</td>
+              <td class="px-3 py-2">
+                <div class="inline-flex items-center gap-1">
+                  <input data-id="${s.id}" type="text" value="${escapeHtml(s.tarih)}" placeholder="GG.AA.YYYY"
+                    class="inline-date-input w-28 px-2 py-1 text-xs sm:text-sm font-medium border rounded-md focus:outline-none focus:ring-2 ${
+                      !s.dateValid
+                        ? 'text-[#DC2626] font-bold border-red-300 bg-red-50 focus:ring-[#DC2626]'
+                        : s.suspiciousDate
+                        ? 'text-amber-800 font-bold border-amber-300 bg-amber-50 focus:ring-amber-500'
+                        : 'text-slate-800 border-transparent hover:border-slate-300 focus:border-[#2F5496] focus:bg-white bg-transparent focus:ring-[#2F5496]'
+                    }" />
+                  ${
+                    s.suspiciousDate
+                      ? `<span title="${escapeHtml(s.suspiciousDate.evidence)}" class="w-5 h-5 rounded-full bg-[#D97706] text-white font-extrabold text-xs inline-flex items-center justify-center shrink-0 cursor-help">!</span>`
+                      : ''
+                  }
+                </div>
+              </td>
+              <td class="px-3 py-2 text-slate-600">${escapeHtml(s.gun || '-')}</td>
+              <td class="px-3 py-2 text-center font-semibold text-slate-700">${escapeHtml(s.seans || '-')}</td>
+              <td class="px-3 py-2">
+                <div class="inline-flex items-center gap-1">
+                <input data-id="${s.id}" data-field="egitmenInput" type="text" value="${escapeHtml(s.egitmenInput)}"
+                  class="inline-text-input w-36 px-2 py-1 text-slate-700 border border-transparent hover:border-slate-300 focus:border-[#2F5496] focus:bg-white bg-transparent rounded-md focus:outline-none" />
+                ${mergeBadgeHtml(s.egitmenInput, s.egitmen)}
+                </div>
+              </td>
+              <td class="px-3 py-2">
+                <div class="inline-flex items-center gap-1">
+                <input data-id="${s.id}" data-field="etkinlikInput" type="text" value="${escapeHtml(s.etkinlikInput)}"
+                  class="inline-text-input w-44 px-2 py-1 text-slate-700 border border-transparent hover:border-slate-300 focus:border-[#2F5496] focus:bg-white bg-transparent rounded-md focus:outline-none" />
+                ${mergeBadgeHtml(s.etkinlikInput, s.etkinlik)}
+                </div>
+              </td>
+              <td class="px-3 py-2">
+                <div class="inline-flex items-center gap-1.5">
+                  <select data-id="${s.id}" class="inline-type-select px-2 py-1 rounded-md text-xs font-semibold border cursor-pointer focus:outline-none ${selectColor}">
+                    ${typeOptions}
+                  </select>
+                  ${mismatchBadge}
+                </div>
+              </td>
+              <td class="px-3 py-2">
+                <div class="inline-flex items-center gap-1">
+                <input data-id="${s.id}" data-field="okulAdiInput" type="text" value="${escapeHtml(s.okulAdiInput)}"
+                  class="inline-text-input w-52 px-2 py-1 font-medium text-slate-800 border border-transparent hover:border-slate-300 focus:border-[#2F5496] focus:bg-white bg-transparent rounded-md focus:outline-none" />
+                ${mergeBadgeHtml(s.okulAdiInput, s.okulAdi)}
+                </div>
+              </td>
+              <td class="px-3 py-2 text-right">${studentCell}</td>
+              <td class="px-3 py-2 text-center text-slate-600">${escapeHtml(s.yasDuzeyi || '-')}</td>
+              <td class="px-3 py-2 text-slate-700">${escapeHtml(s.sorumluOgretmen || '-')}</td>
+              <td class="px-3 py-2 text-slate-500">${escapeHtml(s.iletisim || '-')}</td>
+              <td class="px-3 py-2 text-center">
+                <button data-id="${s.id}" type="button" class="btn-delete-row text-slate-400 hover:text-[#DC2626] p-1 rounded cursor-pointer" title="Kaydı Sil">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join('');
+
+      const validFiltered = filtered.filter(({ s }) => s.studentValid);
+      const sumStudents = validFiltered.reduce((acc, { s }) => acc + s.ogrenciSayisi, 0);
+      document.getElementById('tblSessionsFoot').innerHTML = `
+        <tr>
+          <td colspan="8" class="px-4 py-3 text-right">FİLTRELENEN GEÇERLİ TOPLAM (${validFiltered.length} Seans):</td>
+          <td class="px-3 py-3 text-right">${fmtNum(sumStudents)}</td>
+          <td colspan="4"></td>
+        </tr>`;
+    }
+
+    function renderDailyTable(m) {
+      let sumIlkS = 0, sumIlkO = 0, sumOrtS = 0, sumOrtO = 0, sumTopS = 0, sumTopO = 0;
+      const rows = m.byDaily
+        .map((d) => {
+          sumIlkS += d.ilkSeans;
+          sumIlkO += d.ilkOgr;
+          sumOrtS += d.ortSeans;
+          sumOrtO += d.ortOgr;
+          sumTopS += d.topSeans;
+          sumTopO += d.topOgr;
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-2.5 font-semibold text-slate-800">${escapeHtml(d.tarih)}</td>
+              <td class="px-4 py-2.5 text-slate-600">${escapeHtml(d.gun)}</td>
+              <td class="px-4 py-2.5 text-right text-[#1E7E4E]">${fmtNum(d.ilkSeans)}</td>
+              <td class="px-4 py-2.5 text-right text-[#1E7E4E] font-medium">${fmtNum(d.ilkOgr)}</td>
+              <td class="px-4 py-2.5 text-right text-[#2F5496]">${fmtNum(d.ortSeans)}</td>
+              <td class="px-4 py-2.5 text-right text-[#2F5496] font-medium">${fmtNum(d.ortOgr)}</td>
+              <td class="px-4 py-2.5 text-right font-semibold">${fmtNum(d.topSeans)}</td>
+              <td class="px-4 py-2.5 text-right font-bold text-[#1F3864]">${fmtNum(d.topOgr)}</td>
+            </tr>`;
+        })
+        .join('');
+
+      document.getElementById('tblDailyBody').innerHTML =
+        rows +
+        `<tr class="bg-[#EEF3FA] font-bold text-[#1F3864] border-t-2 border-[#1F3864]">
+          <td colspan="2" class="px-4 py-3">GENEL TOPLAM</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumIlkS)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumIlkO)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumOrtS)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumOrtO)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumTopS)}</td>
+          <td class="px-4 py-3 text-right">${fmtNum(sumTopO)}</td>
+        </tr>`;
+    }
+
+    function renderAuditTab() {
+      const { errors, merges, splits, poolSuggestions, appliedFixes, autoFixes } = state.audit;
+      const total = errors.length + merges.length + splits.length + poolSuggestions.length + appliedFixes.length + autoFixes.length;
+
+      document.getElementById('auditCleanState').classList.toggle('hidden', total > 0);
+
+      // Section A: Errors (her hata türü için tek tıkla / onaylı düzeltme aksiyonu)
+      const secErr = document.getElementById('auditSectionErrors');
+      secErr.classList.toggle('hidden', errors.length === 0);
+      document.getElementById('auditErrorsCount').textContent = `${errors.length} Kayıt`;
+      document.getElementById('auditErrorsList').innerHTML = errors
+        .map((e) => {
+          let actionHtml = '';
+          if (e.type === 'suspicious_date') {
+            if (e.suspicious && e.suspicious.suggestedDate) {
+              actionHtml = `
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" data-err-action="fix_suspicious_date" data-session-id="${escapeHtml(e.sessionId)}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer shadow-xs">
+                    ${escapeHtml(e.suspicious.suggestedDate)} yap
+                  </button>
+                  <button type="button" data-err-action="dismiss_date" data-session-id="${escapeHtml(e.sessionId)}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                    Yine de Doğru
+                  </button>
+                </div>`;
+            } else {
+              actionHtml = `
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" data-err-action="fix_custom_date" data-session-id="${escapeHtml(e.sessionId)}"
+                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2F5496] hover:bg-[#1F3864] text-white transition cursor-pointer shadow-xs">
+                    Tarihi Düzelt
+                  </button>
+                  <button type="button" data-err-action="dismiss_date" data-session-id="${escapeHtml(e.sessionId)}"
+                    class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                    Yine de Doğru
+                  </button>
+                </div>`;
+            }
+          } else if (e.type === 'invalid_date') {
+            actionHtml = `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="text" data-date-input-for="${escapeHtml(e.sessionId)}" value="${escapeHtml(e.currentDate || '')}" placeholder="GG.AA.YYYY"
+                  class="w-28 px-2.5 py-1.5 text-xs font-medium border border-red-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+                <button type="button" data-err-action="fix_invalid_date" data-session-id="${escapeHtml(e.sessionId)}"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#2F5496] hover:bg-[#1F3864] text-white transition cursor-pointer">
+                  Düzelt
+                </button>
+              </div>`;
+          } else if (e.type === 'level_mismatch') {
+            actionHtml = `
+              <button type="button" data-err-action="fix_level" data-session-id="${escapeHtml(e.sessionId)}" data-target-level="${escapeHtml(e.suggestedLevel)}"
+                class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer shadow-xs">
+                ${escapeHtml(e.suggestedLevel)} yap
+              </button>`;
+          } else if (e.type === 'invalid_student') {
+            actionHtml = `
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="text" data-student-input-for="${escapeHtml(e.sessionId)}" value="${escapeHtml(e.currentRaw || '')}" placeholder="Sayı"
+                  class="w-20 px-2.5 py-1.5 text-xs text-right font-bold border border-red-300 bg-white rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+                <button type="button" data-err-action="fix_student" data-session-id="${escapeHtml(e.sessionId)}"
+                  class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer">
+                  Kaydet
+                </button>
+              </div>`;
+          }
+
+          return `
+            <div class="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 hover:bg-red-50/40">
+              <div class="flex items-start gap-3 min-w-0 flex-1">
+                <span class="w-6 h-6 rounded-full bg-[#DC2626] text-white font-extrabold text-xs flex items-center justify-center shrink-0 mt-0.5 shadow-xs">!</span>
+                <div class="min-w-0">
+                  <div class="text-sm font-bold text-red-900">${escapeHtml(e.title)}</div>
+                  <div class="text-xs text-slate-700 mt-0.5">${escapeHtml(e.detail)}</div>
+                </div>
+              </div>
+              ${actionHtml}
+            </div>`;
+        })
+        .join('');
+
+      // Section B: Yazım Farkı Olan Adlar + Bahçelievler Okul Havuzu Önerileri + Elle Ayrı Tutulanlar
+      const secTypo = document.getElementById('auditSectionTypos');
+      const totalNameItems = merges.length + poolSuggestions.length + splits.length;
+      secTypo.classList.toggle('hidden', totalNameItems === 0);
+      document.getElementById('auditTyposCount').textContent = `${totalNameItems} Kayıt`;
+
+      const formatRowInfo = (rows) =>
+        rows.length <= 5 ? `Satır ${rows.join(', ')}` : `${rows.length} satır (ilk: Satır ${rows[0]})`;
+
+      const mergeItemsHtml = merges.map((m, idx) => {
+        const poolBadge = m.poolBacked
+          ? ` <span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Bahçelievler Havuzu</span>`
+          : '';
+        return `
+          <div class="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 hover:bg-amber-50/40">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <span class="w-6 h-6 rounded-full bg-[#D97706] text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">≈</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-amber-900">${escapeHtml(m.label)} birleştirildi${poolBadge}</div>
+                <div class="text-xs text-slate-700 mt-0.5">
+                  <span class="font-semibold text-[#1F3864]">"${escapeHtml(m.to)}"</span> (${m.toCount} seans) ←
+                  <span class="font-medium">"${escapeHtml(m.from)}"</span> (${m.count} seans · ${escapeHtml(formatRowInfo(m.rows))}) tek kayıt sayıldı.
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-action="fix_merge" data-merge-idx="${idx}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer shadow-xs">
+                Word'de Düzelt
+              </button>
+              <button type="button" data-action="split" data-field="${escapeHtml(m.field)}" data-key="${escapeHtml(m.key)}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition cursor-pointer">
+                Ayır
+              </button>
+            </div>
+          </div>`;
+      });
+
+      const poolItemsHtml = poolSuggestions.map(
+        (ps, idx) => `
+          <div class="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 bg-blue-50/40 hover:bg-blue-50/80">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <span class="w-6 h-6 rounded-full bg-[#2F5496] text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">★</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-[#1F3864]">
+                  Okul havuzu önerisi
+                  <span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-blue-100 text-[#1F3864] text-[10px] font-bold">${escapeHtml(ps.statu || 'Bahçelievler')}</span>
+                </div>
+                <div class="text-xs text-slate-700 mt-0.5">
+                  <span class="font-medium">"${escapeHtml(ps.current)}"</span> (${ps.count} seans · ${escapeHtml(formatRowInfo(ps.rows))}) →
+                  resmi ad <span class="font-semibold text-[#1F3864]">"${escapeHtml(ps.suggested)}"</span> olabilir mi?
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-action="fix_pool" data-pool-idx="${idx}"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer shadow-xs">
+                Word'de Düzelt
+              </button>
+              <button type="button" data-action="dismiss_pool" data-key="${escapeHtml(ps.key)}"
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                Yoksay
+              </button>
+            </div>
+          </div>`
+      );
+
+      const splitItemsHtml = splits.map(
+        (sp) => `
+          <div class="px-5 py-3.5 flex flex-wrap items-start justify-between gap-3 bg-slate-50/70 hover:bg-slate-100/70">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <span class="w-6 h-6 rounded-full bg-slate-500 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">≠</span>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-800">${escapeHtml(sp.label)} ayrı tutuldu (elle)</div>
+                <div class="text-xs text-slate-600 mt-0.5">
+                  <span class="font-medium">"${escapeHtml(sp.text)}"</span> (${sp.count} seans) birleştirmeden çıkarıldı ve ayrı kayıt olarak sayılıyor.
+                </div>
+              </div>
+            </div>
+            <button type="button" data-action="unsplit" data-field="${escapeHtml(sp.field)}" data-key="${escapeHtml(sp.key)}"
+              class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-slate-200/70 transition cursor-pointer">
+              Tekrar Birleştir
+            </button>
+          </div>`
+      );
+      document.getElementById('auditTyposList').innerHTML = [...mergeItemsHtml, ...poolItemsHtml, ...splitItemsHtml].join('');
+
+      // Section C0: Applied User Fixes (with Geri Al)
+      const secApplied = document.getElementById('auditSectionApplied');
+      secApplied.classList.toggle('hidden', appliedFixes.length === 0);
+      document.getElementById('auditAppliedCount').textContent = `${appliedFixes.length} Kayıt`;
+      document.getElementById('auditAppliedList').innerHTML = [...appliedFixes]
+        .reverse()
+        .map(
+          (af) => `
+          <div class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-emerald-50/40">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-full bg-[#1E7E4E] text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">✓</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-semibold text-emerald-900">${escapeHtml(af.title)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(af.detail)}</div>
+              </div>
+            </div>
+            <button type="button" data-undo-id="${escapeHtml(af.id)}"
+              class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-emerald-300 text-emerald-900 hover:bg-emerald-100 transition cursor-pointer">
+              Geri Al
+            </button>
+          </div>`
+        )
+        .join('');
+
+      // Section C: Auto Fixes (onaylanıp Word'e işlenecekler)
+      const secFix = document.getElementById('auditSectionAutoFix');
+      secFix.classList.toggle('hidden', autoFixes.length === 0);
+      document.getElementById('auditAutoFixCount').textContent = `${autoFixes.length} Kayıt`;
+      document.getElementById('auditAutoFixList').innerHTML = autoFixes
+        .map(
+          (f) => `
+          <div class="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <span class="w-5 h-5 rounded-full bg-[#2F5496] text-white font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">✓</span>
+              <div class="min-w-0">
+                <div class="text-xs sm:text-sm font-semibold text-[#1F3864]">${escapeHtml(f.title)}</div>
+                <div class="text-xs text-slate-600 mt-0.5">${escapeHtml(f.detail)}</div>
+              </div>
+            </div>
+            <button type="button" data-autofix-id="${escapeHtml(f.id)}"
+              class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1E7E4E] hover:bg-[#17653E] text-white transition cursor-pointer shadow-xs">
+              Word'de Düzelt
+            </button>
+          </div>`
+        )
+        .join('');
+    }
+
+    /* =========================================================================
+       5b. CONFIRMATION MODAL (WITH INLINE DIFF & UNDO)
+    ========================================================================= */
+
+    function pushAppliedFix(title, detail, undoFn) {
+      state.appliedFixes.push({ id: newId(), title, detail, undoFn });
+    }
+
+    function openConfirmFixModal(cfg) {
+      state.pendingFix = cfg;
+      document.getElementById('confirmFixTitle').textContent = cfg.title;
+      document.getElementById('confirmFixScope').textContent = cfg.scope || '';
+      document.getElementById('confirmFixReason').textContent = cfg.reason || '';
+
+      const optsEl = document.getElementById('confirmFixOptions');
+      optsEl.innerHTML = '';
+      if (cfg.optionsHtml) {
+        optsEl.innerHTML = cfg.optionsHtml;
+        optsEl.classList.remove('hidden');
+      } else {
+        optsEl.classList.add('hidden');
+      }
+
+      const updateDiffPreview = () => {
+        const oldVal = cfg.oldValue;
+        const newVal = cfg.getNewValue ? cfg.getNewValue() : cfg.newValue;
+        const okBtn = document.getElementById('btnConfirmFixOk');
+        if (cfg.validate) {
+          const v = cfg.validate(newVal);
+          okBtn.disabled = !v.ok;
+          okBtn.classList.toggle('opacity-50', !v.ok);
+          okBtn.classList.toggle('cursor-not-allowed', !v.ok);
+          const hint = document.getElementById('confirmFixInlineHint');
+          if (hint) {
+            hint.textContent = v.msg || '';
+            hint.className = v.ok ? 'text-xs font-medium text-emerald-700' : 'text-xs font-medium text-[#DC2626]';
+          }
+          const shownNew = v.displayNew ?? newVal;
+          const diff = renderInlineDiff(oldVal, shownNew);
+          document.getElementById('confirmFixOld').innerHTML = diff.oldHtml || '<span class="italic text-slate-400">(boş)</span>';
+          document.getElementById('confirmFixNew').innerHTML = diff.newHtml || '<span class="italic text-slate-400">(boş)</span>';
+        } else {
+          okBtn.disabled = false;
+          okBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+          const diff = renderInlineDiff(oldVal, newVal);
+          document.getElementById('confirmFixOld').innerHTML = diff.oldHtml || '<span class="italic text-slate-400">(boş)</span>';
+          document.getElementById('confirmFixNew').innerHTML = diff.newHtml || '<span class="italic text-slate-400">(boş)</span>';
+        }
+      };
+
+      if (cfg.bindOptions) cfg.bindOptions(optsEl, updateDiffPreview);
+      updateDiffPreview();
+
+      const modal = document.getElementById('confirmFixModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmFixModal() {
+      const modal = document.getElementById('confirmFixModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.pendingFix = null;
+    }
+
+    function openDateFixModal(s, prefillDate) {
+      const hasSugg = Boolean(prefillDate);
+      const initialVal = prefillDate || s.tarih || '';
+      const reason = s.suspiciousDate
+        ? s.suspiciousDate.evidence
+        : 'Yeni girdiğiniz tarih GG.AA.YYYY biçiminde doğrulanacak ve takvim günü otomatik güncellenecektir.';
+
+      openConfirmFixModal({
+        title: hasSugg ? 'Tarih Düzeltme Onayı' : 'Yeni Tarih Girin',
+        scope: `Satır ${state.sessions.indexOf(s) + 1} · ${s.okulAdi || s.okulAdiInput || 'Seans'}`,
+        oldValue: s.gun ? `${s.tarih} / ${s.gun}` : s.tarih || '',
+        newValue: initialVal,
+        reason,
+        optionsHtml: `
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-600">Düzeltilecek Tarih (GG.AA.YYYY)</label>
+            <input id="cfCustomDateInput" type="text" value="${escapeHtml(initialVal)}" placeholder="11.12.2026"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+            <div id="confirmFixInlineHint" class="text-xs"></div>
+          </div>`,
+        getNewValue: () => cleanSpaces(document.getElementById('cfCustomDateInput')?.value || ''),
+        validate: (val) => {
+          const p = parseTurkishDate(val);
+          if (!p.valid) return { ok: false, msg: 'Geçerli bir tarih girin (örn. 11.12.2026).', displayNew: val };
+          const dayName = TR_DAYS[p.dateObj.getDay()];
+          return { ok: true, msg: `Takvimde bu tarih: ${dayName}`, displayNew: `${p.formatted} / ${dayName}` };
+        },
+        bindOptions: (el, refresh) => {
+          el.querySelector('#cfCustomDateInput')?.addEventListener('input', refresh);
+        },
+        onConfirm: (val) => {
+          const p = parseTurkishDate(val);
+          if (!p.valid) return;
+          const prev = { tarih: s.tarih, dateValid: s.dateValid, dateObj: s.dateObj, gun: s.gun, gunWord: s.gunWord };
+          const affectedDayFixes = state.importAutoFixes.filter(
+            (f) => f.sessionId === s.id && (f.kind === 'missing_day' || f.kind === 'wrong_day') && !f.wordFixed
+          );
+          const newDay = TR_DAYS[p.dateObj.getDay()];
+          s.tarih = p.formatted;
+          s.dateValid = true;
+          s.dateObj = p.dateObj;
+          s.gun = newDay;
+          s.gunWord = newDay;
+          affectedDayFixes.forEach((f) => (f.wordFixed = true));
+          state.dateDismissed.delete(s.id);
+          pushAppliedFix(
+            `Tarih düzeltildi: ${prev.tarih} → ${p.formatted}`,
+            `${prev.gun ? `${prev.tarih} / ${prev.gun}` : prev.tarih} → ${p.formatted} / ${newDay}`,
+            () => {
+              s.tarih = prev.tarih;
+              s.dateValid = prev.dateValid;
+              s.dateObj = prev.dateObj;
+              s.gun = prev.gun;
+              s.gunWord = prev.gunWord;
+              affectedDayFixes.forEach((f) => (f.wordFixed = false));
+            }
+          );
+          renderAll();
+          showToast(`Tarih "${p.formatted} / ${newDay}" olarak güncellendi.`, 'success');
+        },
+      });
+    }
+
+    function openMergeFixModal(m) {
+      const variants = m.allVariants || [
+        { key: m.canonKey, display: m.to, count: m.toCount, inPool: m.poolBacked, sessionIds: [] },
+        { key: m.key, display: m.from, count: m.count, inPool: false, sessionIds: m.sessionIds },
+      ];
+      const recommended = variants[0];
+      const reason = m.poolBacked
+        ? `"${m.to}" Bahçelievler resmi okul havuzunda yer aldığı için önerildi. (Raporda "${m.to}": ${m.toCount} kez, "${m.from}": ${m.count} kez geçiyor.)`
+        : `Raporda "${m.to}" ${m.toCount} kez, "${m.from}" ${m.count} kez yazılmış. Çoğunlukta olan yazım önerildi; isterseniz aşağıdan diğerini veya kendi yazımınızı seçebilirsiniz.`;
+
+      const radios = variants
+        .map(
+          (v, i) => `
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs sm:text-sm">
+            <input type="radio" name="cfNameChoice" value="${escapeHtml(v.display)}" ${i === 0 ? 'checked' : ''} class="text-[#1F3864]" />
+            <span class="font-medium text-slate-800 flex-1">${escapeHtml(v.display)}</span>
+            <span class="text-[11px] text-slate-500">${v.count} seans${v.inPool ? ' · Havuz' : ''}</span>
+          </label>`
+        )
+        .join('');
+
+      openConfirmFixModal({
+        title: `${m.label} Düzeltme Onayı`,
+        scope: `${m.count} satır güncellenecek (${m.rows.length <= 5 ? `Satır ${m.rows.join(', ')}` : `ilk: Satır ${m.rows[0]}`})`,
+        oldValue: m.from,
+        newValue: recommended.display,
+        reason,
+        optionsHtml: `
+          <div class="space-y-1.5">
+            <div class="text-xs font-semibold text-slate-600">Doğru yazımı seçin:</div>
+            ${radios}
+            <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs sm:text-sm">
+              <input type="radio" name="cfNameChoice" value="__CUSTOM__" class="text-[#1F3864]" />
+              <span class="font-medium text-slate-700 shrink-0">Farklı yaz:</span>
+              <input id="cfCustomNameInput" type="text" value="${escapeHtml(recommended.display)}"
+                class="flex-1 px-2 py-1 text-xs sm:text-sm border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+            </label>
+          </div>`,
+        getNewValue: () => {
+          const checked = document.querySelector('input[name="cfNameChoice"]:checked');
+          if (!checked) return recommended.display;
+          if (checked.value === '__CUSTOM__') return cleanSpaces(document.getElementById('cfCustomNameInput')?.value || '');
+          return checked.value;
+        },
+        validate: (val) => (val ? { ok: true } : { ok: false, msg: 'Lütfen boş olmayan bir ad girin.' }),
+        bindOptions: (el, refresh) => {
+          el.querySelectorAll('input[name="cfNameChoice"]').forEach((r) => r.addEventListener('change', refresh));
+          const customInput = el.querySelector('#cfCustomNameInput');
+          if (customInput) {
+            customInput.addEventListener('focus', () => {
+              const r = el.querySelector('input[name="cfNameChoice"][value="__CUSTOM__"]');
+              if (r) r.checked = true;
+              refresh();
+            });
+            customInput.addEventListener('input', refresh);
+          }
+        },
+        onConfirm: (chosen) => {
+          // Eğer kullanıcı başka bir yazım veya özel ad seçtiyse tüm gruptaki farklı satırları güncelle
+          const targetIds = new Set(
+            chosen === recommended.display
+              ? m.sessionIds
+              : variants.flatMap((v) => v.sessionIds)
+          );
+          const backups = [];
+          state.sessions.forEach((s) => {
+            if (targetIds.has(s.id) && s[m.inputField] !== chosen) {
+              backups.push({ s, prev: s[m.inputField] });
+              s[m.inputField] = chosen;
+            }
+          });
+          if (backups.length === 0) return;
+          pushAppliedFix(
+            `${m.label} düzeltildi (${backups.length} satır)`,
+            `"${m.from}" → "${chosen}"`,
+            () => backups.forEach((b) => (b.s[m.inputField] = b.prev))
+          );
+          renderAll();
+          showToast(`${backups.length} satır "${chosen}" olarak düzeltildi.`, 'success');
+        },
+      });
+    }
+
+    function openPoolFixModal(ps) {
+      openConfirmFixModal({
+        title: 'Okul Adı Düzeltme Onayı (Bahçelievler Havuzu)',
+        scope: `${ps.count} satır güncellenecek (${ps.rows.length <= 5 ? `Satır ${ps.rows.join(', ')}` : `ilk: Satır ${ps.rows[0]}`})`,
+        oldValue: ps.current,
+        newValue: ps.suggested,
+        reason: `Bahçelievler resmi okul listesinde yer alan "${ps.suggested}" (${ps.statu || 'Resmi'} ${ps.tur || ''}) ile birebir eşleşti.`,
+        optionsHtml: `
+          <div class="space-y-1.5">
+            <label class="block text-xs font-semibold text-slate-600">İsterseniz yazımı düzenleyebilirsiniz:</label>
+            <input id="cfPoolNameInput" type="text" value="${escapeHtml(ps.suggested)}"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2F5496]" />
+          </div>`,
+        getNewValue: () => cleanSpaces(document.getElementById('cfPoolNameInput')?.value || ''),
+        validate: (val) => (val ? { ok: true } : { ok: false, msg: 'Lütfen boş olmayan bir okul adı girin.' }),
+        bindOptions: (el, refresh) => {
+          el.querySelector('#cfPoolNameInput')?.addEventListener('input', refresh);
+        },
+        onConfirm: (chosen) => {
+          const idSet = new Set(ps.sessionIds);
+          const backups = [];
+          state.sessions.forEach((s) => {
+            if (idSet.has(s.id) && s.okulAdiInput !== chosen) {
+              backups.push({ s, prev: s.okulAdiInput });
+              s.okulAdiInput = chosen;
+            }
+          });
+          if (backups.length === 0) return;
+          pushAppliedFix(
+            `Okul adı resmi adla düzeltildi (${backups.length} satır)`,
+            `"${ps.current}" → "${chosen}"`,
+            () => backups.forEach((b) => (b.s.okulAdiInput = b.prev))
+          );
+          renderAll();
+          showToast(`Okul adı "${chosen}" olarak düzeltildi.`, 'success');
+        },
+      });
+    }
+
+    function openAutoFixModal(fix, s) {
+      const isType = fix.kind === 'normalized_type' || fix.kind === 'inferred_type';
+      const title = isType ? 'Okul Türü Düzeltme Onayı' : 'Gün Adı Düzeltme Onayı';
+      const rowNo = state.sessions.indexOf(s) + 1;
+      const scope = `Satır ${rowNo} (${s.tarih || 'Tarihsiz'}) · ${s.okulAdi || s.okulAdiInput || 'Seans'}`;
+      const oldValue = fix.oldVal || '(boş)';
+      const newValue = fix.newVal;
+      const reason = isType
+        ? `Word belgesinde "${fix.oldVal || 'boş'}" yazılı; analizde "${fix.newVal}" olarak standartlaştırıldı. Onayladığınızda indirilecek Word belgesinde de "${fix.newVal}" olarak düzeltilecek.`
+        : `${s.tarih} tarihi takvimde "${fix.newVal}" gününe denk geliyor. Onayladığınızda indirilecek Word belgesinde gün adı "${fix.newVal}" olarak düzeltilecek.`;
+
+      openConfirmFixModal({
+        title,
+        scope,
+        oldValue,
+        newValue,
+        reason,
+        onConfirm: () => {
+          const prevWord = isType ? s.okulTuruWord : s.gunWord;
+          fix.wordFixed = true;
+          if (isType) {
+            s.okulTuruWord = fix.newVal;
+            s.okulTuru = fix.newVal;
+          } else {
+            s.gunWord = fix.newVal;
+            s.gun = fix.newVal;
+          }
+          pushAppliedFix(
+            `${isType ? 'Okul türü' : 'Gün adı'} düzeltildi (Satır ${rowNo})`,
+            `"${oldValue}" → "${newValue}"`,
+            () => {
+              fix.wordFixed = false;
+              if (isType) s.okulTuruWord = prevWord;
+              else s.gunWord = prevWord;
+            }
+          );
+          renderAll();
+          showToast(
+            `${isType ? 'Okul türü' : 'Gün adı'} Word çıktısı için "${newValue}" olarak işaretlendi.`,
+            'success'
+          );
+        },
+      });
+    }
+
+    /* =========================================================================
+       5c. SURGICAL CORRECTED WORD (.docx) EXPORT
+    ========================================================================= */
+
+    function countDocxChanges() {
+      let cellChanges = 0;
+      for (const s of state.sessions) {
+        if (!s.docxLoc || !s.origSnapshot) continue;
+        const o = s.origSnapshot;
+        if (s.tarih !== o.tarih || s.gunWord !== o.gun) cellChanges++;
+        if (s.egitmenInput !== o.egitmenInput) cellChanges++;
+        if (s.etkinlikInput !== o.etkinlikInput) cellChanges++;
+        if (s.okulAdiInput !== o.okulAdiInput) cellChanges++;
+        if (s.okulTuruWord !== o.okulTuruRaw) cellChanges++;
+        const curStu = s.studentValid ? String(s.ogrenciSayisi) : s.ogrenciRaw;
+        if (curStu !== o.ogrenciRaw) cellChanges++;
+      }
+      return { cellChanges, deletedBlocks: state.deletedDocxLocs.length };
+    }
+
+    function setCellTextPreservingStyle(tc, newText) {
+      if (!tc) return;
+      const paragraphs = Array.from(tc.children).filter((el) => el.localName === 'p');
+      let pPrClone = null;
+      let rPrClone = null;
+      if (paragraphs.length > 0) {
+        const firstP = paragraphs[0];
+        const pPr = Array.from(firstP.children).find((el) => el.localName === 'pPr');
+        if (pPr) pPrClone = pPr.cloneNode(true);
+        const firstR = Array.from(firstP.getElementsByTagNameNS('*', 'r'))[0];
+        if (firstR) {
+          const rPr = Array.from(firstR.children).find((el) => el.localName === 'rPr');
+          if (rPr) rPrClone = rPr.cloneNode(true);
+        }
+      }
+      for (const p of paragraphs) tc.removeChild(p);
+
+      const doc = tc.ownerDocument;
+      const newP = doc.createElementNS(W_NS, 'w:p');
+      if (pPrClone) newP.appendChild(pPrClone);
+      const newR = doc.createElementNS(W_NS, 'w:r');
+      if (rPrClone) newR.appendChild(rPrClone);
+      const newT = doc.createElementNS(W_NS, 'w:t');
+      newT.setAttribute('xml:space', 'preserve');
+      newT.textContent = String(newText ?? '');
+      newR.appendChild(newT);
+      newP.appendChild(newR);
+      tc.appendChild(newP);
+    }
+
+    function setTarihGunCell(tc, tarihStr, gunStr) {
+      if (!tc) return;
+      const paragraphs = Array.from(tc.children).filter((el) => el.localName === 'p');
+      let pPrClone = null;
+      let labelRPr = null;
+      let valRPr = null;
+      if (paragraphs.length > 0) {
+        const firstP = paragraphs[0];
+        const pPr = Array.from(firstP.children).find((el) => el.localName === 'pPr');
+        if (pPr) pPrClone = pPr.cloneNode(true);
+        const runs = Array.from(firstP.getElementsByTagNameNS('*', 'r'));
+        if (runs.length > 0) {
+          const rPr0 = Array.from(runs[0].children).find((el) => el.localName === 'rPr');
+          if (rPr0) labelRPr = rPr0.cloneNode(true);
+        }
+        if (runs.length > 1) {
+          const rPr1 = Array.from(runs[runs.length - 1].children).find((el) => el.localName === 'rPr');
+          if (rPr1) valRPr = rPr1.cloneNode(true);
+        }
+      }
+      if (!valRPr && labelRPr) {
+        valRPr = labelRPr.cloneNode(true);
+        Array.from(valRPr.children)
+          .filter((el) => el.localName === 'b' || el.localName === 'bCs')
+          .forEach((el) => valRPr.removeChild(el));
+      }
+
+      for (const p of paragraphs) tc.removeChild(p);
+      const doc = tc.ownerDocument;
+      const newP = doc.createElementNS(W_NS, 'w:p');
+      if (pPrClone) newP.appendChild(pPrClone);
+
+      const r1 = doc.createElementNS(W_NS, 'w:r');
+      if (labelRPr) r1.appendChild(labelRPr);
+      const t1 = doc.createElementNS(W_NS, 'w:t');
+      t1.setAttribute('xml:space', 'preserve');
+      t1.textContent = 'Tarih / Gün: ';
+      r1.appendChild(t1);
+      newP.appendChild(r1);
+
+      const r2 = doc.createElementNS(W_NS, 'w:r');
+      if (valRPr) r2.appendChild(valRPr);
+      const t2 = doc.createElementNS(W_NS, 'w:t');
+      t2.setAttribute('xml:space', 'preserve');
+      t2.textContent = gunStr ? `${tarihStr} / ${gunStr}` : String(tarihStr ?? '');
+      r2.appendChild(t2);
+      newP.appendChild(r2);
+
+      tc.appendChild(newP);
+    }
+
+    async function exportCorrectedDocx(fillSummary) {
+      if (!state.originalDocxBytes) {
+        showToast('Önce bir Word (.docx) dosyası yükleyin.', 'error');
+        return;
+      }
+      try {
+        const zip = await JSZip.loadAsync(state.originalDocxBytes.slice(0));
+        const docXmlFile = zip.file('word/document.xml');
+        if (!docXmlFile) throw new Error('word/document.xml bulunamadı.');
+        const xmlText = await docXmlFile.async('string');
+        const parser = new DOMParser();
+        const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+        const tables = Array.from(xmlDoc.getElementsByTagNameNS('*', 'tbl'));
+
+        // 1. Değişen hücreleri yerinde güncelle (fotoğraflara ve diğer stillere dokunmaz)
+        for (const s of state.sessions) {
+          if (!s.docxLoc || !s.origSnapshot) continue;
+          const tbl = tables[s.docxLoc.tblIdx];
+          if (!tbl) continue;
+          const rows = Array.from(tbl.children).filter((el) => el.localName === 'tr');
+          const o = s.origSnapshot;
+          const curStu = s.studentValid ? String(s.ogrenciSayisi) : s.ogrenciRaw;
+
+          for (let r = s.docxLoc.startTrIdx; r <= s.docxLoc.endTrIdx && r < rows.length; r++) {
+            const cells = Array.from(rows[r].children).filter((el) => el.localName === 'tc');
+            if (cells.length === 0) continue;
+            if (r === s.docxLoc.startTrIdx) {
+              if (s.tarih !== o.tarih || s.gunWord !== o.gun) {
+                setTarihGunCell(cells[0], s.tarih, s.gunWord);
+              }
+              continue;
+            }
+            if (cells.length < 2) continue;
+            const firstKey = stripForMatch(getCellText(cells[0]));
+            if (firstKey.includes('egitmenadi') && s.egitmenInput !== o.egitmenInput) {
+              setCellTextPreservingStyle(cells[1], s.egitmenInput);
+            } else if (firstKey.includes('etkinlikadi') && s.etkinlikInput !== o.etkinlikInput) {
+              setCellTextPreservingStyle(cells[1], s.etkinlikInput);
+            } else if (firstKey === 'okuladi' && s.okulAdiInput !== o.okulAdiInput) {
+              setCellTextPreservingStyle(cells[1], s.okulAdiInput);
+            } else if (firstKey.includes('okulturu') && s.okulTuruWord !== o.okulTuruRaw) {
+              setCellTextPreservingStyle(cells[1], s.okulTuruWord);
+            } else if (firstKey.includes('ogrencisayisi') && curStu !== o.ogrenciRaw) {
+              setCellTextPreservingStyle(cells[1], curStu);
+            }
+          }
+        }
+
+        // 2. Panelden silinen blokları Word tablosundan çıkar (sondan başa doğru indeks bozulmasın)
+        if (state.deletedDocxLocs.length > 0) {
+          const byTbl = new Map();
+          for (const loc of state.deletedDocxLocs) {
+            if (!byTbl.has(loc.tblIdx)) byTbl.set(loc.tblIdx, []);
+            byTbl.get(loc.tblIdx).push(loc);
+          }
+          for (const [tblIdx, locs] of byTbl.entries()) {
+            const tbl = tables[tblIdx];
+            if (!tbl) continue;
+            const rows = Array.from(tbl.children).filter((el) => el.localName === 'tr');
+            locs.sort((a, b) => b.startTrIdx - a.startTrIdx);
+            for (const loc of locs) {
+              for (let r = loc.endTrIdx; r >= loc.startTrIdx; r--) {
+                if (rows[r] && rows[r].parentNode === tbl) tbl.removeChild(rows[r]);
+              }
+            }
+          }
+        }
+
+        // 3. İstenirse üstteki "AYLIK ÖZET BİLGİLER" tablosunu otomatik doldur
+        if (fillSummary) {
+          const m = computeMetrics();
+          const okOncesi = m.byType.find((t) => t.type === 'Okul Öncesi');
+          const lise = m.byType.find((t) => t.type === 'Lise');
+          const summaryTbl = tables.find((t) => {
+            const firstRow = Array.from(t.children).find((el) => el.localName === 'tr');
+            return firstRow && stripForMatch(getCellText(firstRow)).includes('aylikozet');
+          });
+          if (summaryTbl) {
+            const rows = Array.from(summaryTbl.children).filter((el) => el.localName === 'tr');
+            for (const tr of rows) {
+              const cells = Array.from(tr.children).filter((el) => el.localName === 'tc');
+              if (cells.length < 2) continue;
+              const k = stripForMatch(getCellText(cells[0]));
+              if (k.includes('toplamseans')) {
+                setCellTextPreservingStyle(cells[1], String(m.totalSessions));
+              } else if (k.includes('gerceklestirilenetkinlik')) {
+                setCellTextPreservingStyle(cells[1], m.byActivity.map((a) => a.name).join(', '));
+              } else if (k.includes('okuloncesi')) {
+                setCellTextPreservingStyle(
+                  cells[1],
+                  okOncesi ? `${okOncesi.schools.size} Okul / ${okOncesi.students} Öğrenci (${okOncesi.sessions} Seans)` : '0'
+                );
+              } else if (k.includes('ilkokul')) {
+                setCellTextPreservingStyle(
+                  cells[1],
+                  `${m.ilkokul.schools.size} Okul / ${m.ilkokul.students} Öğrenci (${m.ilkokul.sessions} Seans)`
+                );
+              } else if (k.includes('ortaokul')) {
+                setCellTextPreservingStyle(
+                  cells[1],
+                  `${m.ortaokul.schools.size} Okul / ${m.ortaokul.students} Öğrenci (${m.ortaokul.sessions} Seans)`
+                );
+              } else if (k.includes('lise')) {
+                setCellTextPreservingStyle(
+                  cells[1],
+                  lise ? `${lise.schools.size} Okul / ${lise.students} Öğrenci (${lise.sessions} Seans)` : '0'
+                );
+              } else if (k.includes('bireyselziyaretci')) {
+                setCellTextPreservingStyle(
+                  cells[1],
+                  m.individualSessions ? `${m.individualStudents} Kişi (${m.individualSessions} Seans)` : '0'
+                );
+              } else if (k.includes('egitmen')) {
+                setCellTextPreservingStyle(cells[1], m.byInstructor.map((i) => i.name).join(', '));
+              }
+            }
+          }
+        }
+
+        const xmlOut = new XMLSerializer().serializeToString(xmlDoc);
+        zip.file('word/document.xml', xmlOut);
+        const blob = await zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        });
+        const outName = (state.fileName.replace(/\.docx$/i, '') || 'Faaliyet_Raporu') + '_Duzenlenmis.docx';
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = outName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(`Düzenlenmiş Word dosyası (${outName}) indirildi.`, 'success');
+      } catch (err) {
+        showToast('Word oluşturulurken hata: ' + (err.message || err), 'error');
+      }
+    }
+
+    /* =========================================================================
+       6. WORD SUMMARY COPY (IFRAME-SAFE execCommand)
+    ========================================================================= */
+
+    function copyWordSummary() {
+      const m = computeMetrics();
+      const activities = m.byActivity.map((a) => a.name).join(', ');
+      const instructors = m.byInstructor.map((i) => i.name).join(', ');
+      const okOncesi = m.byType.find((t) => t.type === 'Okul Öncesi');
+      const lise = m.byType.find((t) => t.type === 'Lise');
+
+      const lines = [
+        `Toplam Seans Sayısı: ${m.totalSessions}`,
+        `Gerçekleştirilen Etkinlik İsimleri: ${activities || '-'}`,
+        `Okul Öncesi Okul/Öğrenci Sayısı: ${okOncesi ? `${okOncesi.schools.size} Okul / ${okOncesi.students} Öğrenci (${okOncesi.sessions} Seans)` : '0'}`,
+        `İlkokul Okul/Öğrenci Sayısı: ${m.ilkokul.schools.size} Okul / ${m.ilkokul.students} Öğrenci (${m.ilkokul.sessions} Seans)`,
+        `Ortaokul Okul/Öğrenci Sayısı: ${m.ortaokul.schools.size} Okul / ${m.ortaokul.students} Öğrenci (${m.ortaokul.sessions} Seans)`,
+        `Lise Okul/Öğrenci Sayısı: ${lise ? `${lise.schools.size} Okul / ${lise.students} Öğrenci (${lise.sessions} Seans)` : '0'}`,
+        `Bireysel Ziyaretçi: ${m.individualSessions ? `${m.individualStudents} Kişi (${m.individualSessions} Seans)` : '0'}`,
+        `Genel Toplam: ${m.uniqueSchoolCount} Okul / ${m.totalStudents} Öğrenci (${m.totalSessions} Seans)`,
+        `Eğitmenler: ${instructors || '-'}`,
+      ];
+
+      const ta = document.createElement('textarea');
+      ta.value = lines.join('\n');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Word Aylık Özet bilgileri panoya kopyalandı.', 'success');
+      } catch (err) {
+        showToast('Kopyalama sırasında bir hata oluştu.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /* =========================================================================
+       7. EXCEL (.xlsx) EXPORT WITH LIVE FORMULAS (SheetJS)
+    ========================================================================= */
+
+    function exportExcel() {
+      const m = computeMetrics();
+      const wb = XLSX.utils.book_new();
+      const NA = '(Belirtilmemiş)';
+      const F = (f) => ({ t: 'n', f });
+      // Dinamik satır aralığı (sabit 200 satır sınırı kaldırıldı)
+      const LAST = Math.max(3, state.sessions.length + 2);
+      const col = (c) => `'Tüm Seanslar'!$${c}$3:$${c}$${LAST}`;
+      const VALID = `${col('M')},"<>Analize Eklenmedi"`;
+
+      // ---------- SHEET 2: Tüm Seanslar ----------
+      const sRows = [
+        [state.workshopTitle + ' – TÜM SEANS KAYITLARI'],
+        ['No', 'Tarih', 'Gün', 'Seans', 'Eğitmen Adı', 'Etkinlik Adı', 'Okul Türü', 'Okul Adı', 'Öğrenci Sayısı', 'Yaş Düzeyi', 'Sorumlu Öğretmen', 'İletişim', 'Durum', "Word'deki Okul Adı Yazımı"],
+      ];
+      state.sessions.forEach((s, i) => {
+        sRows.push([
+          i + 1,
+          s.tarih,
+          s.gun,
+          s.seans,
+          s.egitmen || NA,
+          s.etkinlik || NA,
+          s.okulTuru || 'Belirtilmemiş',
+          s.okulAdi || NA,
+          s.studentValid ? s.ogrenciSayisi : '',
+          s.yasDuzeyi,
+          s.sorumluOgretmen,
+          s.iletisim,
+          !s.studentValid ? 'Analize Eklenmedi' : s.levelMismatch ? 'Düzey-Ad Çelişkisi' : 'Geçerli',
+          s.okulAdiInput && trLower(s.okulAdiInput) !== trLower(s.okulAdi) ? s.okulAdiInput : '',
+        ]);
+      });
+      const wsSessions = XLSX.utils.aoa_to_sheet(sRows);
+      wsSessions['!cols'] = [
+        { wch: 5 }, { wch: 12 }, { wch: 12 }, { wch: 8 }, { wch: 22 }, { wch: 30 },
+        { wch: 14 }, { wch: 32 }, { wch: 14 }, { wch: 10 }, { wch: 22 }, { wch: 16 }, { wch: 18 }, { wch: 32 },
+      ];
+
+      // ---------- SHEET 1: Özet & Dashboard ----------
+      const dRows = [[state.workshopTitle + ' – AYLIK ÖZET & DASHBOARD'], []];
+      if (m.individualSessions > 0) {
+        dRows.push(
+          ['Bireysel Ziyaretçi (okul analizine dahil değil)', `${m.individualStudents} kişi / ${m.individualSessions} seans`],
+          []
+        );
+      }
+      dRows.push(['1. OKUL TÜRÜNE GÖRE ÖZET'], ['Okul Türü', 'Farklı Okul', 'Toplam Seans', 'Toplam Öğrenci', 'Ort. Öğrenci / Seans']);
+      const typesForExcel = m.byType.length ? m.byType : [{ type: 'İlkokul', schools: new Set() }, { type: 'Ortaokul', schools: new Set() }];
+      const typeStartRow = dRows.length + 1;
+      typesForExcel.forEach((t, idx) => {
+        const r = typeStartRow + idx;
+        dRows.push([
+          t.type,
+          t.schools.size,
+          F(`COUNTIFS(${col('G')},A${r},${VALID})`),
+          F(`SUMIFS(${col('I')},${col('G')},A${r},${VALID})`),
+          F(`IFERROR(D${r}/C${r},0)`),
+        ]);
+      });
+      const typeEndRow = typeStartRow + typesForExcel.length - 1;
+      const typeTotalRow = typeEndRow + 1;
+      dRows.push([
+        'GENEL TOPLAM',
+        m.uniqueSchoolCount,
+        F(`SUM(C${typeStartRow}:C${typeEndRow})`),
+        F(`SUM(D${typeStartRow}:D${typeEndRow})`),
+        F(`IFERROR(D${typeTotalRow}/C${typeTotalRow},0)`),
+      ]);
+
+      dRows.push([], ['2. OKUL BAZLI DAĞILIM'], ['Okul Adı', 'Okul Türü', 'Seans', 'Öğrenci', 'Ort. Öğrenci / Seans']);
+      const schStartRow = dRows.length + 1;
+      m.bySchool.forEach((sc, idx) => {
+        const r = schStartRow + idx;
+        dRows.push([
+          sc.name,
+          sc.types.join(' / '),
+          F(`COUNTIFS(${col('H')},A${r},${VALID})`),
+          F(`SUMIFS(${col('I')},${col('H')},A${r},${VALID})`),
+          F(`IFERROR(D${r}/C${r},0)`),
+        ]);
+      });
+
+      dRows.push([], ['3. EĞİTMEN BAZLI DAĞILIM'], ['Eğitmen Adı', 'İlkokul Seans', 'Ortaokul Seans', 'Toplam Seans', 'Toplam Öğrenci']);
+      const instStartRow = dRows.length + 1;
+      m.byInstructor.forEach((ins, idx) => {
+        const r = instStartRow + idx;
+        dRows.push([
+          ins.name,
+          F(`COUNTIFS(${col('E')},A${r},${col('G')},"İlkokul",${VALID})`),
+          F(`COUNTIFS(${col('E')},A${r},${col('G')},"Ortaokul",${VALID})`),
+          F(`COUNTIFS(${col('E')},A${r},${VALID})`),
+          F(`SUMIFS(${col('I')},${col('E')},A${r},${VALID})`),
+        ]);
+      });
+
+      dRows.push([], ['4. ETKİNLİK BAZLI DAĞILIM'], ['Etkinlik Adı', 'İlkokul Seans', 'Ortaokul Seans', 'Toplam Seans', 'Toplam Öğrenci']);
+      const actStartRow = dRows.length + 1;
+      m.byActivity.forEach((act, idx) => {
+        const r = actStartRow + idx;
+        dRows.push([
+          act.name,
+          F(`COUNTIFS(${col('F')},A${r},${col('G')},"İlkokul",${VALID})`),
+          F(`COUNTIFS(${col('F')},A${r},${col('G')},"Ortaokul",${VALID})`),
+          F(`COUNTIFS(${col('F')},A${r},${VALID})`),
+          F(`SUMIFS(${col('I')},${col('F')},A${r},${VALID})`),
+        ]);
+      });
+
+      const wsDash = XLSX.utils.aoa_to_sheet(dRows);
+      wsDash['!cols'] = [{ wch: 40 }, { wch: 22 }, { wch: 16 }, { wch: 16 }, { wch: 22 }];
+
+      // ---------- SHEET 3: Günlük Dağılım ----------
+      const gRows = [
+        [state.workshopTitle + ' – GÜNLÜK DAĞILIM'],
+        ['Tarih', 'Gün', 'İlkokul Seans', 'İlkokul Öğrenci', 'Ortaokul Seans', 'Ortaokul Öğrenci', 'Toplam Seans', 'Toplam Öğrenci'],
+      ];
+      const gStart = 3;
+      m.byDaily.forEach((d, idx) => {
+        const r = gStart + idx;
+        gRows.push([
+          d.tarih,
+          d.gun,
+          F(`COUNTIFS(${col('B')},A${r},${col('G')},"İlkokul",${VALID})`),
+          F(`SUMIFS(${col('I')},${col('B')},A${r},${col('G')},"İlkokul",${VALID})`),
+          F(`COUNTIFS(${col('B')},A${r},${col('G')},"Ortaokul",${VALID})`),
+          F(`SUMIFS(${col('I')},${col('B')},A${r},${col('G')},"Ortaokul",${VALID})`),
+          F(`COUNTIFS(${col('B')},A${r},${VALID})`),
+          F(`SUMIFS(${col('I')},${col('B')},A${r},${VALID})`),
+        ]);
+      });
+      if (m.byDaily.length > 0) {
+        const gEnd = gStart + m.byDaily.length - 1;
+        gRows.push([
+          'GENEL TOPLAM',
+          '',
+          F(`SUM(C${gStart}:C${gEnd})`),
+          F(`SUM(D${gStart}:D${gEnd})`),
+          F(`SUM(E${gStart}:E${gEnd})`),
+          F(`SUM(F${gStart}:F${gEnd})`),
+          F(`SUM(G${gStart}:G${gEnd})`),
+          F(`SUM(H${gStart}:H${gEnd})`),
+        ]);
+      }
+      const wsDaily = XLSX.utils.aoa_to_sheet(gRows);
+      wsDaily['!cols'] = [
+        { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 16 }, { wch: 15 }, { wch: 16 }, { wch: 14 }, { wch: 15 },
+      ];
+
+      XLSX.utils.book_append_sheet(wb, wsDash, 'Özet & Dashboard');
+      XLSX.utils.book_append_sheet(wb, wsSessions, 'Tüm Seanslar');
+      XLSX.utils.book_append_sheet(wb, wsDaily, 'Günlük Dağılım');
+
+      const outName = (state.fileName.replace(/\.docx$/i, '') || 'Faaliyet_Raporu') + '_Analiz.xlsx';
+      XLSX.writeFile(wb, outName);
+      showToast('Formüllü Excel (.xlsx) dosyası indirildi.', 'success');
+    }
+
+    /* =========================================================================
+       8. EVENT HANDLERS & INITIALIZATION
+    ========================================================================= */
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+      });
+      document.querySelectorAll('.tab-content').forEach((el) => {
+        el.classList.toggle('hidden', el.id !== `tab-${tabName}`);
+      });
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      const errBox = document.getElementById('uploadErrorBox');
+      errBox.classList.add('hidden');
+
+      if (!file.name.toLowerCase().endsWith('.docx')) {
+        document.getElementById('uploadErrorText').textContent = 'Lütfen yalnızca .docx uzantılı bir Word dosyası yükleyin.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      try {
+        await parseDocxFile(file);
+        document.getElementById('loadedFileName').textContent = state.fileName;
+        document.getElementById('workshopTitleBadge').textContent = state.workshopTitle;
+        document.getElementById('headerMeta').classList.remove('hidden');
+        document.getElementById('headerActions').classList.remove('hidden');
+        document.getElementById('uploadSection').classList.add('hidden');
+        document.getElementById('dashboardSection').classList.remove('hidden');
+
+        ['filterSearch', 'filterType', 'filterInstructor', 'filterActivity'].forEach((id) => {
+          document.getElementById(id).value = '';
+        });
+
+        renderAll();
+        switchTab('dashboard');
+        showToast(`${state.sessions.length} seans başarıyla analiz edildi.`, 'success');
+      } catch (err) {
+        document.getElementById('uploadErrorText').textContent = err.message || 'Dosya okunurken beklenmeyen bir hata oluştu.';
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const fileInput = document.getElementById('docxFileInput');
+      const dropZone = document.getElementById('dropZone');
+
+      document.getElementById('btnSelectFile').addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.click();
+      });
+      dropZone.addEventListener('click', () => fileInput.click());
+      document.getElementById('btnUploadNew').addEventListener('click', () => fileInput.click());
+
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files[0]) handleFile(e.target.files[0]);
+        e.target.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('drop-active');
+        });
+      });
+      dropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+      });
+
+      // Tabs & Audit Banner
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+      });
+      document.getElementById('auditBanner').addEventListener('click', () => switchTab('audit'));
+
+      // Header Actions
+      document.getElementById('btnCopyWordSummary').addEventListener('click', copyWordSummary);
+      document.getElementById('btnExportExcel').addEventListener('click', exportExcel);
+
+      // Bahçelievler okul havuzunu yükle: önce çevrimdışı yedek (okullar.js), ardından GitHub Pages için okullar.json
+      loadSchoolPool(window.BAHCEV_OKULLAR || []);
+      fetch('./okullar.json')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (Array.isArray(data) && data.length > 0) {
+            loadSchoolPool(data);
+            if (state.sessions.length > 0) renderAll();
+          }
+        })
+        .catch(() => {
+          /* file:// modunda okullar.js yedeği kullanılıyor */
+        });
+
+      // Confirm Fix Modal
+      const cfModal = document.getElementById('confirmFixModal');
+      document.getElementById('closeConfirmFixModal').addEventListener('click', closeConfirmFixModal);
+      document.getElementById('cancelConfirmFixModal').addEventListener('click', closeConfirmFixModal);
+      cfModal.addEventListener('click', (e) => {
+        if (e.target === cfModal) closeConfirmFixModal();
+      });
+      document.getElementById('btnConfirmFixOk').addEventListener('click', () => {
+        const pf = state.pendingFix;
+        if (!pf) return;
+        const newVal = pf.getNewValue ? pf.getNewValue() : pf.newValue;
+        if (pf.validate && !pf.validate(newVal).ok) return;
+        closeConfirmFixModal();
+        if (pf.onConfirm) pf.onConfirm(newVal);
+      });
+
+      // Export Corrected Word Modal
+      const ewModal = document.getElementById('exportWordModal');
+      const closeEwModal = () => {
+        ewModal.classList.add('hidden');
+        ewModal.classList.remove('flex');
+      };
+      document.getElementById('btnExportWord').addEventListener('click', () => {
+        if (!state.originalDocxBytes) {
+          showToast('Önce bir Word (.docx) dosyası yükleyin.', 'error');
+          return;
+        }
+        const { cellChanges, deletedBlocks } = countDocxChanges();
+        const lines = [];
+        lines.push(
+          cellChanges > 0
+            ? `• <strong>${cellChanges}</strong> hücredeki düzeltme orijinal Word belgesine işlenecek.`
+            : '• Şu ana kadar değiştirilen hücre bulunmuyor; mevcut haliyle kaydedilecek.'
+        );
+        if (deletedBlocks > 0) {
+          lines.push(`• Tablodan sildiğiniz <strong>${deletedBlocks}</strong> seans bloğu Word'den çıkarılacak.`);
+        }
+        lines.push('• Fotoğraflar, yazı tipleri ve tablo düzeni aynen korunur.');
+        document.getElementById('exportWordSummaryText').innerHTML = lines.join('<br/>');
+        ewModal.classList.remove('hidden');
+        ewModal.classList.add('flex');
+      });
+      document.getElementById('closeExportWordModal').addEventListener('click', closeEwModal);
+      document.getElementById('cancelExportWordModal').addEventListener('click', closeEwModal);
+      ewModal.addEventListener('click', (e) => {
+        if (e.target === ewModal) closeEwModal();
+      });
+      document.getElementById('btnConfirmExportWord').addEventListener('click', () => {
+        const fillSummary = document.getElementById('chkFillWordSummary').checked;
+        closeEwModal();
+        exportCorrectedDocx(fillSummary);
+      });
+
+      // Escape tuşuyla açık modalları kapat
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        closeConfirmFixModal();
+        closeEwModal();
+        const sm = document.getElementById('sessionModal');
+        sm.classList.add('hidden');
+        sm.classList.remove('flex');
+      });
+
+      // Filters
+      ['filterSearch', 'filterType', 'filterInstructor', 'filterActivity'].forEach((id) => {
+        document.getElementById(id).addEventListener('input', renderSessionsTable);
+        document.getElementById(id).addEventListener('change', renderSessionsTable);
+      });
+
+      // Inline Editing & Deletion
+      document.getElementById('tblSessionsBody').addEventListener('change', (e) => {
+        const id = e.target.getAttribute('data-id');
+        const item = state.sessions.find((s) => s.id === id);
+        if (!item) return;
+
+        if (e.target.classList.contains('inline-date-input')) {
+          const parsed = parseTurkishDate(e.target.value);
+          item.tarih = parsed.valid ? parsed.formatted : cleanSpaces(e.target.value);
+          item.dateValid = parsed.valid;
+          item.dateObj = parsed.dateObj;
+          if (parsed.valid) {
+            item.gun = TR_DAYS[parsed.dateObj.getDay()];
+            item.gunWord = item.gun;
+            state.importAutoFixes
+              .filter((f) => f.sessionId === item.id && (f.kind === 'missing_day' || f.kind === 'wrong_day'))
+              .forEach((f) => (f.wordFixed = true));
+          }
+          state.dateDismissed.delete(item.id);
+          renderAll();
+          showToast(
+            parsed.valid ? `Tarih "${item.tarih} / ${item.gun}" olarak güncellendi.` : 'Geçersiz tarih biçimi (örn. 11.12.2026).',
+            parsed.valid ? 'info' : 'error'
+          );
+        } else if (e.target.classList.contains('inline-type-select')) {
+          item.okulTuru = e.target.value;
+          item.okulTuruWord = e.target.value;
+          state.importAutoFixes
+            .filter((f) => f.sessionId === item.id && (f.kind === 'normalized_type' || f.kind === 'inferred_type'))
+            .forEach((f) => (f.wordFixed = true));
+          renderAll();
+          showToast('Okul türü güncellendi.', 'info');
+        } else if (e.target.classList.contains('inline-student-input')) {
+          const res = parseStrictStudentCount(e.target.value);
+          item.ogrenciRaw = res.raw;
+          item.studentValid = res.valid;
+          item.ogrenciSayisi = res.valid ? res.value : null;
+          renderAll();
+          showToast(res.valid ? 'Öğrenci sayısı güncellendi.' : 'Geçersiz sayı — kayıt analiz dışı bırakıldı.', res.valid ? 'info' : 'error');
+        } else if (e.target.classList.contains('inline-text-input')) {
+          const field = e.target.getAttribute('data-field');
+          if (field) {
+            item[field] = cleanSpaces(e.target.value);
+            renderAll();
+            showToast('Kayıt güncellendi.', 'info');
+          }
+        }
+      });
+
+      // Section A: Hata aksiyon butonları (tarih, düzey, öğrenci sayısı)
+      document.getElementById('auditErrorsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-err-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-err-action');
+        const sid = btn.getAttribute('data-session-id');
+        const s = state.sessions.find((x) => x.id === sid);
+        if (!s) return;
+
+        if (action === 'fix_suspicious_date') {
+          openDateFixModal(s, s.suspiciousDate ? s.suspiciousDate.suggestedDate : '');
+        } else if (action === 'fix_custom_date') {
+          openDateFixModal(s, '');
+        } else if (action === 'dismiss_date') {
+          state.dateDismissed.add(s.id);
+          renderAll();
+          showToast('Bu tarih uyarısı gizlendi.', 'info');
+        } else if (action === 'fix_invalid_date') {
+          const inp = document.querySelector(`[data-date-input-for="${CSS.escape(sid)}"]`);
+          const val = cleanSpaces(inp ? inp.value : '');
+          const p = parseTurkishDate(val);
+          if (!p.valid) {
+            showToast('Lütfen GG.AA.YYYY biçiminde geçerli bir tarih girin.', 'error');
+            return;
+          }
+          openDateFixModal(s, p.formatted);
+        } else if (action === 'fix_level') {
+          const targetLevel = btn.getAttribute('data-target-level');
+          const prevLevel = s.okulTuru;
+          const prevWord = s.okulTuruWord;
+          const affectedTypeFixes = state.importAutoFixes.filter(
+            (f) => f.sessionId === s.id && (f.kind === 'normalized_type' || f.kind === 'inferred_type') && !f.wordFixed
+          );
+          openConfirmFixModal({
+            title: 'Okul Düzeyi Düzeltme Onayı',
+            scope: `Satır ${state.sessions.indexOf(s) + 1} · ${s.okulAdi}`,
+            oldValue: prevLevel,
+            newValue: targetLevel,
+            reason: `Okul adında ("${s.okulAdi}") "${targetLevel}" ifadesi geçiyor; girilen düzey "${prevLevel}" ile uyuşmuyor.`,
+            onConfirm: () => {
+              s.okulTuru = targetLevel;
+              s.okulTuruWord = targetLevel;
+              affectedTypeFixes.forEach((f) => (f.wordFixed = true));
+              pushAppliedFix(
+                `Okul düzeyi düzeltildi: ${s.okulAdi}`,
+                `"${prevLevel}" → "${targetLevel}"`,
+                () => {
+                  s.okulTuru = prevLevel;
+                  s.okulTuruWord = prevWord;
+                  affectedTypeFixes.forEach((f) => (f.wordFixed = false));
+                }
+              );
+              renderAll();
+              showToast(`Okul düzeyi "${targetLevel}" olarak güncellendi.`, 'success');
+            },
+          });
+        } else if (action === 'fix_student') {
+          const inp = document.querySelector(`[data-student-input-for="${CSS.escape(sid)}"]`);
+          const res = parseStrictStudentCount(inp ? inp.value : '');
+          if (!res.valid) {
+            showToast('Lütfen yalnızca rakamlardan oluşan geçerli bir öğrenci sayısı girin.', 'error');
+            return;
+          }
+          const prev = { raw: s.ogrenciRaw, valid: s.studentValid, val: s.ogrenciSayisi };
+          openConfirmFixModal({
+            title: 'Öğrenci Sayısı Düzeltme Onayı',
+            scope: `Satır ${state.sessions.indexOf(s) + 1} · ${s.okulAdi || s.okulAdiInput || 'Seans'}`,
+            oldValue: prev.raw || '(boş)',
+            newValue: String(res.value),
+            reason: 'Geçersiz karakter veya boşluk temizlendi; bu seans tekrar toplam hesaplamalara dahil edilecek.',
+            onConfirm: () => {
+              s.ogrenciRaw = res.raw;
+              s.studentValid = true;
+              s.ogrenciSayisi = res.value;
+              pushAppliedFix(
+                `Öğrenci sayısı düzeltildi (Satır ${state.sessions.indexOf(s) + 1})`,
+                `"${prev.raw || 'boş'}" → "${res.value}"`,
+                () => {
+                  s.ogrenciRaw = prev.raw;
+                  s.studentValid = prev.valid;
+                  s.ogrenciSayisi = prev.val;
+                }
+              );
+              renderAll();
+              showToast(`Öğrenci sayısı ${res.value} olarak kaydedildi.`, 'success');
+            },
+          });
+        }
+      });
+
+      // Onaylanan düzeltmeler: [Geri Al]
+      document.getElementById('auditAppliedList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-undo-id]');
+        if (!btn) return;
+        const uid = btn.getAttribute('data-undo-id');
+        const idx = state.appliedFixes.findIndex((f) => f.id === uid);
+        if (idx === -1) return;
+        const [af] = state.appliedFixes.splice(idx, 1);
+        if (af.undoFn) af.undoFn();
+        renderAll();
+        showToast('Düzeltme geri alındı.', 'info');
+      });
+
+      // Section C: Otomatik düzeltilenler → [Word'de Düzelt]
+      document.getElementById('auditAutoFixList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-autofix-id]');
+        if (!btn) return;
+        const fid = btn.getAttribute('data-autofix-id');
+        const fix = state.importAutoFixes.find((f) => f.id === fid);
+        if (!fix) return;
+        const s = state.sessions.find((x) => x.id === fix.sessionId);
+        if (!s) return;
+        openAutoFixModal(fix, s);
+      });
+
+      // Yazım farkı & okul havuzu bölümü: [Word'de Düzelt] / [Ayır] / [Tekrar Birleştir] / [Yoksay]
+      document.getElementById('auditTyposList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.getAttribute('data-action');
+        if (action === 'fix_merge') {
+          const m = state.audit.merges[Number(btn.getAttribute('data-merge-idx'))];
+          if (m) openMergeFixModal(m);
+          return;
+        }
+        if (action === 'fix_pool') {
+          const ps = state.audit.poolSuggestions[Number(btn.getAttribute('data-pool-idx'))];
+          if (ps) openPoolFixModal(ps);
+          return;
+        }
+        if (action === 'dismiss_pool') {
+          const key = btn.getAttribute('data-key');
+          if (key) {
+            state.poolDismissed.add(key);
+            renderAll();
+            showToast('Okul havuzu önerisi gizlendi.', 'info');
+          }
+          return;
+        }
+        const set = state.nameSplits[btn.getAttribute('data-field')];
+        const key = btn.getAttribute('data-key');
+        if (!set || !key) return;
+        if (action === 'split') {
+          set.add(key);
+          showToast('Bu yazım artık ayrı kayıt olarak sayılıyor.', 'info');
+        } else {
+          set.delete(key);
+          showToast('Yazım tekrar benzer kayıtla birleştirildi.', 'info');
+        }
+        renderAll();
+      });
+
+      document.getElementById('tblSessionsBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-delete-row');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const removed = state.sessions.find((s) => s.id === id);
+        if (removed && removed.docxLoc) {
+          state.deletedDocxLocs.push(removed.docxLoc);
+        }
+        state.sessions = state.sessions.filter((s) => s.id !== id);
+        renderAll();
+        showToast('Seans kaydı silindi.', 'info');
+      });
+
+      // New Session Modal
+      const modal = document.getElementById('sessionModal');
+      const openModal = () => {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+      const closeModal = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('btnAddSession').addEventListener('click', openModal);
+      document.getElementById('closeSessionModal').addEventListener('click', closeModal);
+      document.getElementById('cancelSessionModal').addEventListener('click', closeModal);
+
+      document.getElementById('newSessionForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const parsedDate = parseTurkishDate(document.getElementById('nsDate').value);
+        const studentRes = parseStrictStudentCount(document.getElementById('nsStudents').value);
+        state.sessions.push({
+          id: 's_' + Math.random().toString(36).slice(2, 10),
+          tarih: parsedDate.valid ? parsedDate.formatted : cleanSpaces(document.getElementById('nsDate').value),
+          dateValid: parsedDate.valid,
+          dateObj: parsedDate.dateObj,
+          gun: parsedDate.valid ? TR_DAYS[parsedDate.dateObj.getDay()] : '',
+          gunWord: parsedDate.valid ? TR_DAYS[parsedDate.dateObj.getDay()] : '',
+          seans: cleanSpaces(document.getElementById('nsSeans').value),
+          egitmenInput: cleanSpaces(document.getElementById('nsInstructor').value),
+          etkinlikInput: cleanSpaces(document.getElementById('nsActivity').value),
+          okulAdiInput: cleanSpaces(document.getElementById('nsSchool').value),
+          egitmen: '',
+          etkinlik: '',
+          okulAdi: '',
+          okulTuru: document.getElementById('nsType').value,
+          okulTuruWord: document.getElementById('nsType').value,
+          ogrenciRaw: studentRes.raw,
+          ogrenciSayisi: studentRes.valid ? studentRes.value : null,
+          studentValid: studentRes.valid,
+          yasDuzeyi: cleanSpaces(document.getElementById('nsAge').value),
+          sorumluOgretmen: cleanSpaces(document.getElementById('nsTeacher').value),
+          iletisim: cleanSpaces(document.getElementById('nsPhone').value),
+        });
+        e.target.reset();
+        closeModal();
+        renderAll();
+        showToast('Yeni seans eklendi.', 'success');
+      });
+    });
+  </script>
+</body>
+</html>
